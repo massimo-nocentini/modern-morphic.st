@@ -84,7 +84,7 @@ ModernIconScaleRegistry class >> formFromFormSet: aFormSet atScale: scale [
 	forms size = 1 ifTrue: [
 		(self formSetForForm: forms first) ifNotNil: [ :registered |
 			(registered ~~ aFormSet and: [
-				 registered forms notEmpty and: [ registered forms first ~~ forms first ] ])
+				 registered forms isNotEmpty and: [ registered forms first ~~ forms first ] ])
 				ifTrue: [
 					scale = 1 ifTrue: [ ^ forms first ].
 					^ self formFromFormSet: registered atScale: scale ] ] ].
@@ -96,7 +96,7 @@ ModernIconScaleRegistry class >> formFromFormSet: aFormSet atScale: scale [
 		ifFound: [ :exact | ^ exact asFormOfDepth: aFormSet depth ].
 	candidates := forms select: [ :f |
 		              f width >= targetExtent x and: [ f height >= targetExtent y ] ].
-	best := candidates notEmpty
+	best := candidates isNotEmpty
 		        ifTrue: [
 			        candidates detectMin: [ :f | f width * f height ] ]
 		        ifFalse: [
@@ -151,7 +151,7 @@ ModernIconScaleRegistry class >> rebuildForPack: aThemeIcons iconsPerScale: perS
 							 extent: form1x extent
 							 depth: (form1x depth max: form2x depth)
 							 forms: { form2x }) ] ] ].
-	(perScale notNil and: [ perScale notEmpty ]) ifTrue: [
+	(perScale notNil and: [ perScale isNotEmpty ]) ifTrue: [
 		scale1Forms := perScale
 			               at: 1.0
 			               ifAbsent: [ perScale at: 1 ifAbsent: [ nil ] ].
@@ -163,7 +163,7 @@ ModernIconScaleRegistry class >> rebuildForPack: aThemeIcons iconsPerScale: perS
 					perScale keys sorted do: [ :s |
 						((perScale at: s) at: iconKey ifAbsent: [ nil ]) ifNotNil: [ :f |
 							(f isForm and: [ f ~~ form1x ]) ifTrue: [ forms add: f ] ] ].
-					forms notEmpty ifTrue: [
+					forms isNotEmpty ifTrue: [
 						map
 							at: form1x
 							put: (FormSet
@@ -198,7 +198,7 @@ ModernIconScaleRegistry class >> registerForm: aForm formSet: aFormSet [
 	| otherForms stored |
 	(aForm isNil or: [ aFormSet isNil ]) ifTrue: [ ^ self ].
 	otherForms := aFormSet forms reject: [ :f | f == aForm ].
-	stored := otherForms notEmpty
+	stored := otherForms isNotEmpty
 		          ifTrue: [
 			          FormSet
 				          extent: aFormSet extent

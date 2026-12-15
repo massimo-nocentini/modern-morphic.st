@@ -2,14 +2,14 @@
 I am the facade of `modern-morphic.st`:
 
 ```smalltalk
-ModernMorphic installLight.   ""Activate ModernLightTheme, Google Sans fonts & SHA-256 guarded HiDPI overrides""
-ModernMorphic installDark.    ""Activate ModernDarkTheme, Google Sans fonts & SHA-256 guarded HiDPI overrides""
-ModernMorphic toggleTheme.    ""Switch Light <-> Dark and refresh all open windows live""
-ModernMorphic uninstall.      ""Restore prior theme, prior StandardFonts, and exact stock methods""
+ModernMorphic installLight.   ""Activate ModernLightTheme, MaterialSymbolsThemeIcons, Google Sans fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic installDark.    ""Activate ModernDarkTheme, MaterialSymbolsThemeIcons, Google Sans fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic toggleTheme.    ""Switch Light <-> Dark and refresh all open windows and icons live""
+ModernMorphic uninstall.      ""Restore prior theme, prior icons, prior StandardFonts, and exact stock methods""
 ModernMorphic verify.         ""Answer Array of consistency problem strings (empty when healthy)""
 ```
 
-I also expose Pharo `<systemsettings>` under Appearance and listen to `UIThemeChanged` so switching themes through Pharo's Settings Browser refreshes Shout caches, Tree-sitter stylers, `ModernCairoStamps`, and all open `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph` instances live.
+I also expose Pharo `<systemsettings>` under Appearance and listen to `UIThemeChanged` so switching themes through Pharo's Settings Browser refreshes `MaterialSymbolsThemeIcons`, Shout caches, Tree-sitter stylers, `ModernCairoStamps`, and all open `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph` instances live.
 "
 Class {
 	#name : 'ModernMorphic',
@@ -19,8 +19,12 @@ Class {
 		'previousThemeClass',
 		'previousFonts',
 		'previousFontsInUse',
+		'previousIconPack',
+		'installedMaterialIcons',
 		'useGoogleSansFonts',
+		'useMaterialIcons',
 		'useCairoStamps',
+		'iconFormKeyMap',
 		'refreshing',
 		'activatingTheme'
 	],
@@ -49,6 +53,37 @@ ModernMorphic class >> activateGoogleSansFontsIfWanted [
 ]
 
 { #category : 'private' }
+ModernMorphic class >> activateMaterialIconsIfWanted [
+
+	| packClass themeIconsClass installedPack |
+	self useMaterialIcons ifFalse: [ ^ self ].
+	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ ^ self ].
+	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
+	installedPack := packClass installed.
+	installedPack
+		ifNil: [
+			previousIconPack ifNil: [
+				previousIconPack := (themeIconsClass notNil and: [
+					                     themeIconsClass classPool includesKey: #Current ])
+					                    ifTrue: [ themeIconsClass classVarNamed: #Current ]
+					                    ifFalse: [ nil ] ].
+			installedMaterialIcons := true.
+			self recordCurrentIconFormKeys.
+			packClass install.
+			self recordCurrentIconFormKeys ]
+		ifNotNil: [ :pack |
+			(installed == true) ifFalse: [
+				installedMaterialIcons ifNil: [ installedMaterialIcons := false ] ].
+			pack followsTheme ifTrue: [
+				self recordCurrentIconFormKeys.
+				pack effectiveColor = UITheme current textColor ifFalse: [
+					pack provider flushCache.
+					pack build.
+					pack beCurrent ].
+				self recordCurrentIconFormKeys ] ]
+]
+
+{ #category : 'private' }
 ModernMorphic class >> activateNotoFontsIfWanted [
 
 	^ self activateGoogleSansFontsIfWanted
@@ -57,13 +92,15 @@ ModernMorphic class >> activateNotoFontsIfWanted [
 { #category : 'installing' }
 ModernMorphic class >> activateThemeClass: aThemeClass [
 
-	(installed == true) ifFalse: [
+	| wasInstalled |
+	wasInstalled := installed == true.
+	wasInstalled ifFalse: [
 		(self isModernThemeClass: UITheme current class) ifFalse: [
 			previousThemeClass := UITheme current class ] ].
+	self recordCurrentIconFormKeys.
 	self subscribeToThemeChanges.
 	self activateGoogleSansFontsIfWanted.
 	self installOverridesIfPresent.
-	installed := true.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
 	"Temporarily suppress onThemeChanged: and theme class>>beCurrent recursion during beCurrent so we refresh open windows once, not twice"
@@ -72,6 +109,9 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 	[ aThemeClass beCurrent ] ensure: [
 		activatingTheme := false.
 		refreshing := false ].
+	self activateMaterialIconsIfWanted.
+	installed := true.
+	ModernIconScaleRegistry reset.
 	self refreshOpenWindowsThemeAlreadyAnnounced: true.
 	^ UITheme current
 ]
@@ -189,6 +229,12 @@ ModernMorphic class >> drawModernTabMorph: aTabMorph on: aCanvas [
 		color: (border alpha: 0.65)
 ]
 
+{ #category : 'private' }
+ModernMorphic class >> iconFormKeyMap [
+
+	^ iconFormKeyMap ifNil: [ iconFormKeyMap := WeakIdentityKeyDictionary new ]
+]
+
 { #category : 'class initialization' }
 ModernMorphic class >> initialize [
 
@@ -259,7 +305,7 @@ ModernMorphic class >> isModernThemeClass: aClass [
 
 { #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
-	"Keep overrides, Google Sans fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
+	"Keep overrides, MaterialSymbolsThemeIcons, Google Sans fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
 	refreshing == true ifTrue: [ ^ self ].
 	ModernCairoStamps flushCache.
@@ -268,15 +314,19 @@ ModernMorphic class >> onThemeChanged: anAnnouncement [
 		ifTrue: [
 			installed == true ifFalse: [
 				self activateGoogleSansFontsIfWanted.
-				self installOverridesIfPresent.
-				installed := true ].
+				self installOverridesIfPresent ].
+			self activateMaterialIconsIfWanted.
+			installed := true.
+			ModernIconScaleRegistry reset.
 			self refreshOpenWindowsThemeAlreadyAnnounced: true ]
 		ifFalse: [
 			installed == true ifTrue: [
 				self overridesClass ifNotNil: [ :overrides | overrides uninstall ].
 				self restorePreviousFonts.
+				self restorePreviousIcons.
 				previousThemeClass := nil.
 				installed := false.
+				ModernIconScaleRegistry reset.
 				self refreshOpenWindowsThemeAlreadyAnnounced: true ] ]
 ]
 
@@ -286,17 +336,67 @@ ModernMorphic class >> overridesClass [
 	^ Smalltalk globals at: #ModernMorphicOverrides ifAbsent: [ nil ]
 ]
 
+{ #category : 'private' }
+ModernMorphic class >> recordCurrentIconFormKeys [
+
+	| themeIconsClass currentPack map |
+	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ ^ self ].
+	currentPack := (themeIconsClass classPool includesKey: #Current)
+		               ifTrue: [ themeIconsClass classVarNamed: #Current ]
+		               ifFalse: [ nil ].
+	currentPack ifNil: [ ^ self ].
+	map := self iconFormKeyMap.
+	[
+	currentPack iconsPerScale valuesDo: [ :scaleDict |
+		scaleDict keysAndValuesDo: [ :key :form |
+			form isForm ifTrue: [ map at: form put: key ] ] ] ]
+		on: Error
+		do: [ :e |  ]
+]
+
+{ #category : 'private' }
+ModernMorphic class >> refreshLiveIconFormSet: aFormSet fromMap: iconMap currentIcons: currentPack [
+	"If any Form in aFormSet belongs to a known ThemeIcons key in iconMap, answer currentPack's multi-scale FormSet for that key (when different); otherwise answer nil"
+
+	| forms matchedForm key newFormSet |
+	(aFormSet isNil or: [ iconMap isNil or: [ currentPack isNil ] ]) ifTrue: [ ^ nil ].
+	forms := [ aFormSet forms ]
+		         on: Error
+		         do: [ :e | ^ nil ].
+	forms isEmpty ifTrue: [ ^ nil ].
+	matchedForm := forms
+		               detect: [ :f | iconMap includesKey: f ]
+		               ifNone: [ ^ nil ].
+	key := iconMap at: matchedForm ifAbsent: [ ^ nil ].
+	newFormSet := [ currentPack iconFormSetNamed: key ifNone: [ nil ] ]
+		              on: Error
+		              do: [ :e | nil ].
+	newFormSet ifNil: [ ^ nil ].
+	(forms size = newFormSet forms size and: [ forms first == newFormSet forms first ])
+		ifTrue: [ ^ nil ].
+	^ newFormSet
+]
+
 { #category : 'refreshing' }
 ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap [
-	"Refresh theme-baked colors on a single live morph during a single-pass walk of World and open SystemWindows"
+	"Refresh theme-baked colors, window corner/shadow chrome, and ThemeIcons bitmaps on a single live morph during a single-pass walk of World and open SystemWindows"
 
-	| clsName rubAreaClass rubFieldClass rubScrolledClass ftTableClass tabGroupClass |
+	| clsName rubAreaClass rubFieldClass rubScrolledClass ftTableClass tabGroupClass imageMorphClass menuItemClass currentPack iconMap |
 	clsName := morph class name.
 	rubAreaClass := classMap at: 1.
 	rubFieldClass := classMap at: 2.
 	rubScrolledClass := classMap at: 3.
 	ftTableClass := classMap at: 4.
 	tabGroupClass := classMap at: 5.
+	imageMorphClass := classMap at: 6.
+	menuItemClass := classMap at: 7.
+	currentPack := classMap at: 8.
+	iconMap := classMap at: 9.
+	morph isSystemWindow ifTrue: [
+		theme
+			configureWindowBorderFor: morph;
+			configureWindowDropShadowFor: morph.
+		morph changed ].
 	(rubAreaClass notNil and: [ (morph isKindOf: rubAreaClass) and: [ morph class ~~ rubAreaClass ] ])
 		ifTrue: [
 			self refreshTextAreaColor: morph forTheme: theme.
@@ -357,10 +457,34 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 	clsName = #AlphaImageMorph ifTrue: [
 		(morph respondsTo: #formSet) ifTrue: [
 			morph formSet ifNotNil: [ :fs |
-				fs forms size = 1 ifTrue: [
-					(ModernIconScaleRegistry fullFormSetForForm: fs forms first) ifNotNil: [ :full |
-						morph formSet: full ] ] ] ].
+				(self
+					 refreshLiveIconFormSet: fs
+					 fromMap: iconMap
+					 currentIcons: currentPack)
+					ifNotNil: [ :updated | morph formSet: updated size: fs extent ]
+					ifNil: [
+						fs forms size = 1 ifTrue: [
+							(ModernIconScaleRegistry fullFormSetForForm: fs forms first) ifNotNil: [ :full |
+								morph formSet: full size: fs extent ] ] ] ] ].
 		^ morph changed ].
+	(imageMorphClass notNil and: [ morph isKindOf: imageMorphClass ]) ifTrue: [
+		(morph respondsTo: #formSet) ifTrue: [
+			morph formSet ifNotNil: [ :fs |
+				(self
+					 refreshLiveIconFormSet: fs
+					 fromMap: iconMap
+					 currentIcons: currentPack) ifNotNil: [ :updated |
+					morph formSet: updated.
+					^ morph changed ] ] ] ].
+	(menuItemClass notNil and: [ morph isKindOf: menuItemClass ]) ifTrue: [
+		(morph respondsTo: #iconFormSet) ifTrue: [
+			morph iconFormSet ifNotNil: [ :fs |
+				(self
+					 refreshLiveIconFormSet: fs
+					 fromMap: iconMap
+					 currentIcons: currentPack) ifNotNil: [ :updated |
+					morph iconFormSet: updated.
+					morph changed ] ] ] ].
 	clsName = #ModernFocusIndicatorMorph ifTrue: [
 		morph refreshForTarget: morph owner inTheme: theme.
 		^ morph changed ].
@@ -380,20 +504,29 @@ ModernMorphic class >> refreshOpenWindows [
 ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNotified [
 	"Invalidate Shout caches, stamp caches, and cached widget colors across the World and all SystemWindows in a single Morphic tree pass, then refresh Tree-sitter stylers"
 
-	| theme world roots seen classMap |
+	| theme world roots seen classMap taskbarClass menubarClass themeIconsClass currentPack |
 	refreshing == true ifTrue: [ ^ self ].
 	refreshing := true.
 	[
 	theme := UITheme current.
+	self recordCurrentIconFormKeys.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
 	self refreshShoutForTheme: theme.
+	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
+	currentPack := (themeIconsClass notNil and: [ themeIconsClass classPool includesKey: #Current ])
+		               ifTrue: [ themeIconsClass classVarNamed: #Current ]
+		               ifFalse: [ nil ].
 	classMap := {
 		            (Smalltalk globals at: #RubAbstractTextArea ifAbsent: [ nil ]).
 		            (Smalltalk globals at: #RubTextFieldMorph ifAbsent: [ nil ]).
 		            (Smalltalk globals at: #RubScrolledTextMorph ifAbsent: [ nil ]).
 		            (Smalltalk globals at: #FTTableMorph ifAbsent: [ nil ]).
-		            (Smalltalk globals at: #TabGroupMorph ifAbsent: [ nil ]) }.
+		            (Smalltalk globals at: #TabGroupMorph ifAbsent: [ nil ]).
+		            (Smalltalk globals at: #ImageMorph ifAbsent: [ nil ]).
+		            (Smalltalk globals at: #MenuItemMorph ifAbsent: [ nil ]).
+		            currentPack.
+		            self iconFormKeyMap }.
 	(classMap at: 1) ifNotNil: [ :areaClass |
 		(areaClass respondsTo: #backgroundColor:) ifTrue: [
 			areaClass backgroundColor: theme backgroundColor ] ].
@@ -409,11 +542,14 @@ ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNoti
 		(win owner isNil and: [ (seen includes: win) not ]) ifTrue: [
 			roots add: win.
 			seen add: win ] ].
+	taskbarClass := Smalltalk globals at: #TaskbarMorph ifAbsent: [ nil ].
+	menubarClass := Smalltalk globals at: #MenubarMorph ifAbsent: [ nil ].
 	roots do: [ :root |
 		(root == world and: [ worldAlreadyNotified not ]) ifTrue: [
 			root submorphs do: [ :sub |
 				((sub isKindOf: SystemWindow) or: [
-					 #( #TaskbarMorph #MenubarMorph ) includes: sub class name ]) ifTrue: [
+					 (menubarClass notNil and: [ sub isKindOf: menubarClass ]) or: [
+						 taskbarClass notNil and: [ sub isKindOf: taskbarClass ] ] ]) ifTrue: [
 					[ sub themeChanged ]
 						on: Error
 						do: [ :e |  ] ] ] ].
@@ -427,8 +563,19 @@ ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNoti
 				do: [ :e |  ] ] ].
 	self refreshTreeSitterStylersIfPresent.
 	world ifNotNil: [
+		taskbarClass ifNotNil: [
+			world submorphs do: [ :sub |
+				(sub isKindOf: taskbarClass) ifTrue: [
+					[
+					sub fullBounds.
+					sub width: world width.
+					(sub valueOfProperty: #edgeToAdhereTo) ifNotNil: [ :edge |
+						sub adhereToEdge: edge ] ]
+						on: Error
+						do: [ :e |  ] ] ] ].
 		[
 		world color: theme desktopColor.
+		world fullRepaintNeeded.
 		world changed ]
 			on: Error
 			do: [ :e |  ] ] ]
@@ -608,6 +755,43 @@ ModernMorphic class >> restorePreviousFonts [
 	previousFontsInUse := nil
 ]
 
+{ #category : 'private' }
+ModernMorphic class >> restorePreviousIcons [
+
+	| packClass themeIconsClass savedPack |
+	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ].
+	installedMaterialIcons == true ifFalse: [
+		installedMaterialIcons := nil.
+		previousIconPack := nil.
+		packClass ifNotNil: [
+			packClass installed ifNotNil: [ :pack |
+				(pack followsTheme and: [ pack effectiveColor ~= UITheme current textColor ])
+					ifTrue: [
+						self recordCurrentIconFormKeys.
+						pack provider flushCache.
+						pack build.
+						pack beCurrent.
+						self recordCurrentIconFormKeys ] ] ].
+		^ self ].
+	self recordCurrentIconFormKeys.
+	savedPack := previousIconPack.
+	installedMaterialIcons := nil.
+	previousIconPack := nil.
+	packClass ifNotNil: [
+		[ packClass isInstalled ifTrue: [ packClass uninstall ] ]
+			on: Error
+			do: [ :e |  ] ].
+	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
+	(savedPack notNil and: [
+		 themeIconsClass notNil and: [
+			 (themeIconsClass classPool includesKey: #Current) and: [
+				 (themeIconsClass classVarNamed: #Current) ~~ savedPack ] ] ]) ifTrue: [
+		[ savedPack beCurrent ]
+			on: Error
+			do: [ :e |  ] ].
+	self recordCurrentIconFormKeys
+]
+
 { #category : 'settings' }
 ModernMorphic class >> setDefault: aValue onSetting: aSetting [
 
@@ -628,12 +812,12 @@ ModernMorphic class >> setParent: aSymbol onSetting: aSetting [
 ModernMorphic class >> settingsOn: aBuilder [
 
 	<systemsettings>
-	| group fontSetting cairoSetting |
+	| group fontSetting iconsSetting cairoSetting |
 	group := aBuilder group: #modernMorphic.
 	self setParent: #appearance onSetting: group.
 	group
 		label: 'Modern Morphic';
-		description: 'Modern Daylight / Dark themes, Google Sans fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
+		description: 'Modern Daylight / Dark themes, Material Symbols Rounded icons, Google Sans fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
 		with: [
 			(aBuilder pickOne: #currentMode)
 				target: self;
@@ -643,6 +827,12 @@ ModernMorphic class >> settingsOn: aBuilder [
 						('Modern Dark' -> #dark).
 						('Stock Pharo' -> #stock) };
 				description: 'Switch between Modern Light, Modern Dark, and stock Pharo theme with live open-window refresh'.
+			iconsSetting := aBuilder setting: #useMaterialIcons.
+			iconsSetting target: self.
+			self setDefault: true onSetting: iconsSetting.
+			iconsSetting
+				label: 'Use Material Symbols Rounded icons (MaterialSymbolsThemeIcons)';
+				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st tinted according to the active Light/Dark theme'.
 			fontSetting := aBuilder setting: #useGoogleSansFonts.
 			fontSetting target: self.
 			self setDefault: true onSetting: fontSetting.
@@ -690,10 +880,11 @@ ModernMorphic class >> toggleTheme [
 
 { #category : 'installing' }
 ModernMorphic class >> uninstall [
-	"Uninstall Tier 1 overrides, restore prior StandardFonts and prior UITheme, flush caches, and refresh open windows"
+	"Uninstall Tier 1 overrides, restore prior StandardFonts, prior ThemeIcons, and prior UITheme, flush caches, and refresh open windows"
 
 	<script>
 	| fallbackTheme |
+	self recordCurrentIconFormKeys.
 	self overridesClass ifNotNil: [ :overrides | overrides uninstall ].
 	self restorePreviousFonts.
 	ModernCairoStamps flushCache.
@@ -713,6 +904,8 @@ ModernMorphic class >> uninstall [
 		[ fallbackTheme beCurrent ] ensure: [
 			activatingTheme := false.
 			refreshing := false ] ].
+	self restorePreviousIcons.
+	ModernIconScaleRegistry reset.
 	self refreshOpenWindowsThemeAlreadyAnnounced: true
 ]
 
@@ -761,6 +954,24 @@ ModernMorphic class >> useGoogleSansFonts: aBoolean [
 	aBoolean
 		ifTrue: [ self activateGoogleSansFontsIfWanted ]
 		ifFalse: [ self restorePreviousFonts ].
+	self refreshOpenWindows
+]
+
+{ #category : 'settings' }
+ModernMorphic class >> useMaterialIcons [
+
+	^ useMaterialIcons ifNil: [ useMaterialIcons := true ]
+]
+
+{ #category : 'settings' }
+ModernMorphic class >> useMaterialIcons: aBoolean [
+
+	useMaterialIcons := aBoolean.
+	self isInstalled ifFalse: [ ^ self ].
+	aBoolean
+		ifTrue: [ self activateMaterialIconsIfWanted ]
+		ifFalse: [ self restorePreviousIcons ].
+	ModernIconScaleRegistry reset.
 	self refreshOpenWindows
 ]
 

@@ -48,6 +48,9 @@ ModernThemeChrome class >> buttonSelectedFillStyleFor: aButton in: aTheme [
 { #category : 'windows' }
 ModernThemeChrome class >> configureWindowBorderFor: aWindow in: aTheme [
 
+	aWindow isEmbedded ifTrue: [
+		aWindow borderStyle: self noBorder.
+		^ self ].
 	aWindow roundedCorners: #( 1 2 3 4 ).
 	aWindow borderStyle: (SimpleBorderStyle new
 			 color: aTheme borderColor;
@@ -58,7 +61,7 @@ ModernThemeChrome class >> configureWindowBorderFor: aWindow in: aTheme [
 { #category : 'windows' }
 ModernThemeChrome class >> configureWindowDropShadowFor: aWindow in: aTheme [
 
-	aWindow hasDropShadow: aWindow isEmbedded not
+	aWindow hasDropShadow: false
 ]
 
 { #category : 'buttons' }
@@ -300,4 +303,15 @@ ModernThemeChrome class >> windowInactiveDropShadowOffsetRectangleIn: aTheme [
 	| s |
 	s := aTheme displayScaleFactor.
 	^ ((10 * s) ceiling @ (8 * s) ceiling) corner: ((10 * s) ceiling @ (12 * s) ceiling)
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> windowPreferredCornerStyleFor: aWindow in: aTheme [
+
+	(aWindow isEmbedded or: [
+		 (aWindow respondsTo: #isMaximized) and: [ aWindow isMaximized == true ] ])
+		ifTrue: [ ^ #square ].
+	^ (aTheme settings preferRoundCorner or: [ aWindow cornerStyle == #rounded ])
+		  ifTrue: [ #rounded ]
+		  ifFalse: [ #square ]
 ]

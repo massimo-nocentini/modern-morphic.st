@@ -1,10 +1,11 @@
 "
-I install, verify, and uninstall the SHA-256 source-guarded Tier 1 runtime patches of `modern-morphic.st`, organized into four groups:
+I install, verify, and uninstall the SHA-256 source-guarded Tier 1 runtime patches of `modern-morphic.st`, organized into five groups:
 
 1. `#hidpiIcons`: `Canvas>>#formSet:at:sourceRect:rule:`, `ScalingCanvas>>#scaledFormForFormSet:`, `#drawFormSet:at:`, `#translucentFormSet:at:`, `#stencilFormSet:at:color:`, `#formSet:at:sourceRect:rule:`, `#image:at:sourceRect:rule:`, `ImageMorph>>#form:`, and `AlphaImageMorph>>#image:size:` (crisp `FormSet` selection via `ModernIconScaleRegistry` across `1.25x`, `1.5x`, `2x`, including 1-element `FormSet` wrappers in `ImageMorph`, `AlphaImageMorph`, and `MenuItemMorph`);
 2. `#hidpiDamage`: `OSWorldRenderer>>#updateDamage:` (snap scaled damage rectangles via `(origin * scale) floor corner: (corner * scale) ceiling`);
 3. `#roundedCorners`: `FormCanvas>>#roundCornersOf:in:during:` and `PluggableCanvas>>#roundCornersOf:in:during:` (physical-pixel Cairo anti-aliased corner masking via `ModernCornerRounder`, falling back to `CornerRounder` without Cairo);
-4. `#metricsAndTabs`: `FTTableMorph class>>#defaultRowHeight` (comfortable integer row height), Calypso's `TabMorph>>#drawOn:` (flat underline tab without diagonal polygon lines), and `RubScrollBar>>#normalThumbFillStyle` / `#pressedThumbFillStyle` (preserve rounded pill `FillStyle` instead of flattening to a solid `Color`).
+4. `#metricsAndTabs`: `FTTableMorph class>>#defaultRowHeight` (comfortable integer row height), Calypso's `TabMorph>>#drawOn:` (flat underline tab without diagonal polygon lines), and `RubScrollBar>>#normalThumbFillStyle` / `#pressedThumbFillStyle` (preserve rounded pill `FillStyle` instead of flattening to a solid `Color`);
+5. `#taskbarSafety`: `TaskbarMorph>>#ownerChanged` (catch `Error` instead of `Exception` and guard `self world ifNotNil: [ self updateTasks ]` so resumable `Notification` / `Deprecation` signals during synchronous `displayWorld` layout — or detached non-world owners — never delete the taskbar or crash `TaskbarMorph>>#worldMorphs`).
 
 All installations and restorations run unpreemptively inside `SystemAnnouncer uniqueInstance suspendAllWhile:` with `logged: false`, keeping every core Pharo `MCWorkingCopy` at `modified = false` and logging nothing in Epicea.
 "
@@ -30,7 +31,7 @@ ModernMorphicOverrides class >> cache [
 { #category : 'tables' }
 ModernMorphicOverrides class >> groups [
 
-	^ #( #hidpiIcons #hidpiDamage #roundedCorners #metricsAndTabs )
+	^ #( #hidpiIcons #hidpiDamage #roundedCorners #metricsAndTabs #taskbarSafety )
 ]
 
 { #category : 'testing' }
@@ -39,7 +40,7 @@ ModernMorphicOverrides class >> hasStalePatches [
 	^ self installedGroups anySatisfy: [ :g |
 		  | recs |
 		  recs := self records at: g ifAbsent: [ #(  ) ].
-		  (self staleRecordsOf: g) notEmpty or: [ recs size ~= (self specsOf: g) size ] ]
+		  (self staleRecordsOf: g) isNotEmpty or: [ recs size ~= (self specsOf: g) size ] ]
 ]
 
 { #category : 'settings' }
@@ -77,7 +78,7 @@ ModernMorphicOverrides class >> initialize [
 
 { #category : 'installing' }
 ModernMorphicOverrides class >> install [
-	"Install all 4 guarded override groups whose SHA-256 source checks pass"
+	"Install all 5 guarded override groups whose SHA-256 source checks pass"
 
 	^ self install: self groups
 ]
@@ -145,7 +146,7 @@ ModernMorphicOverrides class >> prepareGroupPlan: group [
 	problems := [ ModernMorphicGuards check: group ]
 		            on: Error
 		            do: [ :e | { 'guard exception: ' , e description } ].
-	problems notEmpty ifTrue: [ ^ { #guardFailed. problems } ].
+	problems isNotEmpty ifTrue: [ ^ { #guardFailed. problems } ].
 	compiledSpecs := OrderedCollection new.
 	[
 	(self specsOf: group) do: [ :spec |
@@ -206,7 +207,7 @@ ModernMorphicOverrides class >> installPreparedSpec: spec patchMethod: patch gro
 ModernMorphicOverrides class >> installedGroups [
 
 	^ self groups select: [ :g |
-		  (self records at: g ifAbsent: [ #(  ) ]) notEmpty ]
+		  (self records at: g ifAbsent: [ #(  ) ]) isNotEmpty ]
 ]
 
 { #category : 'testing' }
@@ -222,7 +223,7 @@ ModernMorphicOverrides class >> isCurrent: aRecord [
 { #category : 'testing' }
 ModernMorphicOverrides class >> isInstalled [
 
-	^ self installedGroups notEmpty
+	^ self installedGroups isNotEmpty
 ]
 
 { #category : 'testing' }
@@ -362,7 +363,11 @@ ModernMorphicOverrides class >> settingsOn: aBuilder [
 	(aBuilder setting: #metricsAndTabsEnabled)
 		target: self;
 		label: 'Integer FastTable row height & flat Calypso tabs';
-		description: 'Use comfortable integer defaultRowHeight (25 px) and flat underline TabMorph rendering'
+		description: 'Use comfortable integer defaultRowHeight (25 px) and flat underline TabMorph rendering'.
+	(aBuilder setting: #taskbarSafetyEnabled)
+		target: self;
+		label: 'Taskbar layout notification & world safety';
+		description: 'Catch Error (not Notification/Deprecation) and guard world presence in TaskbarMorph>>#ownerChanged'
 ]
 
 { #category : 'tables' }
@@ -577,6 +582,22 @@ ModernMorphicOverrides class >> sourceTabMorphDrawOn [
 ]
 
 { #category : 'tables' }
+ModernMorphicOverrides class >> sourceTaskbarMorphOwnerChanged [
+
+	^ 'ownerChanged
+	<modernMorphicPatch: #taskbarSafety>
+	self owner ifNil: [ ^ self ].
+	[
+	self updateBounds.
+	self world ifNotNil: [ self updateTasks ] ]
+		on: Error
+		do: [ :ex |
+			self delete.
+			ex pass ].
+	super ownerChanged'
+]
+
+{ #category : 'tables' }
 ModernMorphicOverrides class >> sourceUpdateDamage [
 
 	^ 'updateDamage: allDamage
@@ -622,6 +643,8 @@ ModernMorphicOverrides class >> specsOf: group [
 			  { #TabMorph. false. #drawOn:. self sourceTabMorphDrawOn }.
 			  { #RubScrollBar. false. #normalThumbFillStyle. self sourceRubScrollBarNormalThumbFillStyle }.
 			  { #RubScrollBar. false. #pressedThumbFillStyle. self sourceRubScrollBarPressedThumbFillStyle } } ].
+	group = #taskbarSafety ifTrue: [
+		^ { { #TaskbarMorph. false. #ownerChanged. self sourceTaskbarMorphOwnerChanged } } ].
 	^ #(  )
 ]
 
@@ -637,7 +660,7 @@ ModernMorphicOverrides class >> startUp: resuming [
 	resuming ifFalse: [ ^ self ].
 	(self wantedGroups isEmpty and: [ self installedGroups isEmpty ]) ifTrue: [
 		^ self ].
-	self wantedGroups notEmpty ifTrue: [ self install: self wantedGroups ].
+	self wantedGroups isNotEmpty ifTrue: [ self install: self wantedGroups ].
 	self verify
 ]
 
@@ -652,9 +675,21 @@ ModernMorphicOverrides class >> targetClassOf: spec [
 		  ifFalse: [ cls ]
 ]
 
+{ #category : 'settings' }
+ModernMorphicOverrides class >> taskbarSafetyEnabled [
+
+	^ self installedGroups includes: #taskbarSafety
+]
+
+{ #category : 'settings' }
+ModernMorphicOverrides class >> taskbarSafetyEnabled: aBoolean [
+
+	self setGroup: #taskbarSafety enabled: aBoolean
+]
+
 { #category : 'tables' }
 ModernMorphicOverrides class >> touchedPackageNames [
-	"Answer the sorted Array of Pharo package names owning the 16 guarded target methods"
+	"Answer the sorted Array of Pharo package names owning the 17 guarded target methods"
 
 	| names |
 	names := Set new.
@@ -754,7 +789,7 @@ ModernMorphicOverrides class >> verify [
 	self installedGroups copy do: [ :g |
 		| guardFailures |
 		guardFailures := ModernMorphicGuards check: g.
-		guardFailures notEmpty
+		guardFailures isNotEmpty
 			ifTrue: [
 				[ self quietly: [ self uninstallGroup: g ] ]
 					on: Error

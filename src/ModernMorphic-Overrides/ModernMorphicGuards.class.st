@@ -1,7 +1,7 @@
 "
 I guard `ModernMorphicOverrides`'s runtime method patches against upstream drift in Morphic, Graphics-Canvas, OSWindow-Core, FastTable, and Tabs:
 
-- For each guarded method I hold the SHA-256 of its normalized source (CRLF and LF converted to CR, trimmed), verified across Pharo 12 (`b1599`), Pharo 14 (`b785`), and Pharo 15 (`b117`).
+- For each guarded method I hold the SHA-256 of its normalized source (CRLF and LF converted to CR, trimmed), verified across Pharo 12 (`b1599`), Pharo 13, Pharo 14 (`b785`), and Pharo 15 (`b117` and `9cdc38e919`).
 - When a patch is already installed, `#methodAt:` inspects the recorded original `CompiledMethod`.
 - A group whose guarded methods do not match `acceptedHashes` (or whose target class layout changed) is skipped cleanly without raising an error.
 "
@@ -76,7 +76,7 @@ ModernMorphicGuards class >> hashOf: aMethod [
 
 { #category : 'hashes' }
 ModernMorphicGuards class >> hashPairs [
-	"Verified on Pharo 12 (b1599), Pharo 14 (b785), and Pharo 15 (b117)"
+	"Verified on Pharo 12 (b1599), Pharo 13, Pharo 14 (b785), and Pharo 15 (b117 & 9cdc38e919)"
 
 	^ #(
 	'Canvas>>formSet:at:sourceRect:rule:' 'aad8d7ea01571209b47ce15d19388b6d2e01018e66221f18216dc4370130cf61'
@@ -94,7 +94,8 @@ ModernMorphicGuards class >> hashPairs [
 	'FTTableMorph class>>defaultRowHeight' '881c9c5da858e1f04e88e407dde2dbce6ceb664f7ca197a585c449a62d537dbf'
 	'TabMorph>>drawOn:' '0e020e403d66df4009257210c8505be3c6a9ab1c0c1404e6aac9fd8c1277191a'
 	'RubScrollBar>>normalThumbFillStyle' 'd33f12abe983ebf3b941c2dc33a9587dae691e33b7ee323d55972d3d93b6952f'
-	'RubScrollBar>>pressedThumbFillStyle' '86e6bdf79749ad3d40e07d6356e030016fea3d8c9526f84793e8269abeda97b8' )
+	'RubScrollBar>>pressedThumbFillStyle' '86e6bdf79749ad3d40e07d6356e030016fea3d8c9526f84793e8269abeda97b8'
+	'TaskbarMorph>>ownerChanged' '41557e31d2925a9d8c584da967416901de66b3b687e627520ba02ac7c4e6fb77' )
 ]
 
 { #category : 'class initialization' }

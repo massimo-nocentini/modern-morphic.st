@@ -1,9 +1,9 @@
 "
 I verify `ModernMorphicGuards` and `ModernMorphicOverrides` (Tier 1 SHA-256 source-guarded runtime patches):
 
-- All 4 override groups (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`) pass normalized-source SHA-256 verification;
-- Installing and uninstalling restores exact `CompiledMethod` object identity (`==`) across all 16 patched methods;
-- Core Pharo packages (`Graphics-Canvas`, `Morphic-Base`, `OSWindow-Core`, `Morphic-Widgets-FastTable`, `Morphic-Widgets-Tabs`, `Rubric`) remain `modified == false` in `MCWorkingCopy` during install and after uninstall;
+- All 5 override groups (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`, `#taskbarSafety`) pass normalized-source SHA-256 verification;
+- Installing and uninstalling restores exact `CompiledMethod` object identity (`==`) across all 17 patched methods;
+- Core Pharo packages (`Graphics-Canvas`, `Morphic-Base`, `OSWindow-Core`, `Morphic-Widgets-FastTable`, `Morphic-Widgets-Tabs`, `Morphic-Widgets-Taskbar`, `Rubric`) remain `modified == false` in `MCWorkingCopy` during install and after uninstall;
 - Simulated SHA-256 mismatches skip or auto-uninstall groups cleanly without raising errors;
 - Behavioral verification of `1.25x` / `1.5x` / `2x` `Form -> FormSet` HiDPI resolution (including odd `13x13 -> 20x20` icons), fractional damage-rectangle snapping, anti-aliased Cairo rounded corners + fallback, integer `FTTableMorph` row height, and flat `TabMorph` rendering.
 "
@@ -36,7 +36,7 @@ ModernMorphicOverridesTest >> setUp [
 ModernMorphicOverridesTest >> tearDown [
 
 	ModernMorphicOverrides uninstall.
-	savedGroups notEmpty ifTrue: [ ModernMorphicOverrides install: savedGroups ].
+	savedGroups isNotEmpty ifTrue: [ ModernMorphicOverrides install: savedGroups ].
 	ModernMorphicOverrides wantedGroups: savedWantedGroups.
 	super tearDown
 ]
@@ -258,7 +258,7 @@ ModernMorphicOverridesTest >> testInstallVerifyAndUninstallRestoresExactCompiled
 			originals
 				at: (ModernMorphicOverrides keyOf: spec)
 				put: (cls compiledMethodAt: (spec at: 3)) ] ].
-	self assert: originals size equals: 16.
+	self assert: originals size equals: 17.
 	ModernMorphicOverrides install.
 	self assert: ModernMorphicOverrides installedGroups equals: ModernMorphicOverrides groups.
 	self assert: ModernMorphicOverrides verify isEmpty.
@@ -339,7 +339,7 @@ ModernMorphicOverridesTest >> testRubScrollBarUsesRoundedPillFillStyleAndTabMorp
 	rubBars := OrderedCollection new.
 	editor allMorphsDo: [ :m |
 		m class name = #RubScrollBar ifTrue: [ rubBars add: m ] ].
-	self assert: rubBars notEmpty.
+	self assert: rubBars isNotEmpty.
 	rubBars do: [ :bar |
 		self assert: (bar normalThumbFillStyle isKindOf: ModernRoundedFillStyle).
 		self assert: (bar pressedThumbFillStyle isKindOf: ModernRoundedFillStyle).
@@ -371,6 +371,96 @@ ModernMorphicOverridesTest >> testRubScrollBarUsesRoundedPillFillStyleAndTabMorp
 ]
 
 { #category : 'tests' }
+ModernMorphicOverridesTest >> testTaskbarMorphOwnerChangedSurvivesNotificationsAndHiDPIDisplayWorld [
+
+	| worldClass testWorld hand renderer tb win stub drawNotified detachedOwner detachedTb resumedAfterError caughtError evt |
+	ModernMorphicOverrides install: #( #hidpiIcons #roundedCorners #taskbarSafety ).
+	worldClass := Smalltalk globals at: #DesktopWorldMorph ifAbsent: [ WorldMorph ].
+	testWorld := worldClass new.
+	testWorld bounds: (0 @ 0 corner: 800 @ 600).
+	hand := HandMorph new.
+	testWorld addHand: hand.
+	self assert: hand owner == testWorld.
+	renderer := ModernMorphicHiDPIWorldRendererStub new
+		            world: testWorld;
+		            scale: 2;
+		            screenSize: 800 @ 600;
+		            yourself.
+	(testWorld instVarNamed: #worldState) worldRenderer: renderer.
+	testWorld viewBox: (0 @ 0 corner: 800 @ 600).
+	tb := TaskbarMorph new.
+	tb openInWorld: testWorld.
+	win := SystemWindow labelled: 'HiDPI Taskbar Layout Regression'.
+	win openInWorld: testWorld.
+	stub := ModernMorphicNotifyingMorphStub new
+		        bounds: (0 @ 0 corner: 800 @ 600);
+		        yourself.
+	testWorld addMorphBack: stub.
+	[
+	"1. Exact crash reproduction: signal a resumable Notification from drawOn: DURING updateBounds -> snapToEdgeIfAppropriate -> 2x ScalingCanvas displayWorld (strictly BEFORE updateTasks -> worldMorphs runs)"
+	drawNotified := false.
+	stub drawAction: [
+		drawNotified ifFalse: [
+			drawNotified := true.
+			Notification signal: 'simulated deprecation during HiDPI displayWorld inside updateBounds' ] ].
+	renderer resetDrawCount.
+	tb height: tb height + 2.
+	testWorld fullRepaintNeeded.
+	testWorld layoutChanged.
+	evt := MouseMoveEvent new
+		       setType: #mouseMove
+		       startPoint: 50 @ 50
+		       endPoint: 60 @ 60
+		       trail: { (50 @ 50). (60 @ 60) }
+		       buttons: 0
+		       hand: hand
+		       stamp: Time millisecondClockValue.
+	[ hand handleEvent: evt ]
+		on: Notification
+		do: [ :n | n resume ].
+	self assert: renderer drawCount >= 1.
+	self assert: drawNotified.
+	self assert: tb owner == testWorld.
+	self assert: tb world == testWorld.
+	self assert: (tb worldMorphs includes: win).
+
+	"2. Detached non-world owner (owner is non-nil, world is nil) skips updateTasks cleanly without nil>>#submorphs"
+	detachedOwner := PasteUpMorph new
+		                 bounds: (0 @ 0 extent: 400 @ 300);
+		                 yourself.
+	detachedTb := TaskbarMorph new.
+	detachedOwner addMorph: detachedTb.
+	self assert: detachedTb owner == detachedOwner.
+	self assert: detachedTb world isNil.
+	self shouldnt: [ detachedOwner fullBounds ] raise: Error.
+	detachedTb delete.
+
+	"3. A genuine Error inside ownerChanged deletes TaskbarMorph and passes the Error, AND resuming unchecked (Proceed in debugger) completes cleanly"
+	caughtError := false.
+	resumedAfterError := false.
+	stub drawAction: nil.
+	stub taskAction: [
+		caughtError ifFalse: [
+			Error signal: 'simulated fatal taskbar error' ] ].
+	testWorld layoutChanged.
+	[ testWorld fullBounds ]
+		on: Error
+		do: [ :e |
+			caughtError := true.
+			resumedAfterError := true.
+			e resumeUnchecked: nil ].
+	self assert: caughtError.
+	self assert: resumedAfterError.
+	self assert: tb owner isNil ]
+		ensure: [
+			stub drawAction: nil.
+			stub taskAction: nil.
+			win delete.
+			tb delete.
+			testWorld submorphs copy do: #delete ]
+]
+
+{ #category : 'tests' }
 ModernMorphicOverridesTest >> testUnverifiedSha256SkipsGroupGracefullyWithoutError [
 
 	| tampered installed problems origRowHeightMethod |
@@ -382,12 +472,12 @@ ModernMorphicOverridesTest >> testUnverifiedSha256SkipsGroupGracefullyWithoutErr
 		put: (Set with: '0000000000000000000000000000000000000000000000000000000000000000').
 	ModernMorphicGuards withAcceptedHashes: tampered during: [
 		installed := ModernMorphicOverrides install.
-		self assert: installed equals: #( #hidpiIcons #hidpiDamage #roundedCorners ).
+		self assert: installed equals: #( #hidpiIcons #hidpiDamage #roundedCorners #taskbarSafety ).
 		self deny: (installed includes: #metricsAndTabs).
 		self assert: (FTTableMorph class compiledMethodAt: #defaultRowHeight) == origRowHeightMethod.
 		self assert: (ModernMorphicOverrides lastReport anySatisfy: [ :s |
 				 s includesSubstring: '#metricsAndTabs skipped:' ]) ].
-	"Now install all 4 normally, then simulate drift during #verify: #metricsAndTabs must auto-uninstall cleanly"
+	"Now install all 5 normally, then simulate drift during #verify: #metricsAndTabs must auto-uninstall cleanly"
 	ModernMorphicOverrides install.
 	self assert: (ModernMorphicOverrides installedGroups includes: #metricsAndTabs).
 	ModernMorphicGuards withAcceptedHashes: tampered during: [

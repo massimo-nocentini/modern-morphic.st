@@ -4,7 +4,7 @@ I am the Tokyo Night / GitHub Dark inspired `UITheme` of `ModernMorphic`, switch
 - Semantic Dark palette (`ModernDarkColorConfigurator`) and harmonized `#modernDarkStyleTable` Shout syntax highlighting;
 - Quiet 8 px pill scrollbars without arrow boxes, thumb shadows, or 3D inset bevels;
 - `ModernTabPanelBorderStyle` (1 px top hairline + 2 px `#7AA2F7` active-tab underline, flush `#1A1B26` content surface with zero 4 px slate frame);
-- Anti-aliased rounded buttons, 1 px `#3B4261` hairline borders, Cairo 9-slice soft window drop shadows, and multi-scale vector window controls (`1x`, `1.5x`, `2x`).
+- Anti-aliased rounded buttons, physical-pixel anti-aliased rounded window corners (8 px radius, 1 px `#3B4261` hairline border with zero outer drop-shadow halo), and multi-scale vector window controls (`1x`, `1.5x`, `2x`).
 "
 Class {
 	#name : 'ModernDarkTheme',
@@ -163,6 +163,7 @@ ModernDarkTheme >> defaultSettings [
 
 	^ super defaultSettings
 		  preferGradientFill: false;
+		  preferRoundCorner: true;
 		  flatMenu: true;
 		  menuSelectionTextColor: (Color fromHexString: 'E6EDF3');
 		  yourself
@@ -197,9 +198,9 @@ ModernDarkTheme >> initialize [
 
 	super initialize.
 	useScrollbarThumbShadow := false.
-	self windowActiveDropShadowStyle: #diffuse.
 	settings
 		preferGradientFill: false;
+		preferRoundCorner: true;
 		flatMenu: true
 ]
 
@@ -509,4 +510,10 @@ ModernDarkTheme >> windowMinimizeOverFormSet [
 ModernDarkTheme >> windowMinimizePassiveFormSet [
 
 	^ ModernCairoStamps windowControlFormSetKind: #minimize state: #passive isDark: true
+]
+
+{ #category : 'defaults' }
+ModernDarkTheme >> windowPreferredCornerStyleFor: aWindow [
+
+	^ ModernThemeChrome windowPreferredCornerStyleFor: aWindow in: self
 ]

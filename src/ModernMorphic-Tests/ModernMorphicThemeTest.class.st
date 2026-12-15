@@ -13,7 +13,12 @@ Class {
 		'savedPreviousFonts',
 		'savedPreviousFontsInUse',
 		'savedFontsInUse',
+		'savedPreviousIconPack',
+		'savedInstalledMaterialIcons',
+		'savedThemeIconsCurrent',
+		'savedMaterialLastFallback',
 		'savedUseGoogleSans',
+		'savedUseMaterialIcons',
 		'savedUseCairo',
 		'savedFonts',
 		'savedOverrideGroups',
@@ -22,6 +27,12 @@ Class {
 	#category : 'ModernMorphic-Tests',
 	#package : 'ModernMorphic-Tests'
 }
+
+{ #category : 'running' }
+ModernMorphicThemeTest >> defaultTimeLimit [
+
+	^ 2 minutes
+]
 
 { #category : 'helpers' }
 ModernMorphicThemeTest >> distinctTextColorsIn: aRubTextArea [
@@ -44,8 +55,20 @@ ModernMorphicThemeTest >> setUp [
 	savedPreviousFontsInUse := ModernMorphic instVarNamed: #previousFontsInUse.
 	savedFontsInUse := (Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ])
 		                   ifNotNil: [ :sets | sets inUse ].
+	savedPreviousIconPack := ModernMorphic instVarNamed: #previousIconPack.
+	savedInstalledMaterialIcons := ModernMorphic instVarNamed: #installedMaterialIcons.
+	savedThemeIconsCurrent := (Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ])
+		                          ifNotNil: [ :ti |
+			                          (ti classPool includesKey: #Current)
+				                          ifTrue: [ ti classVarNamed: #Current ]
+				                          ifFalse: [ nil ] ].
+	savedMaterialLastFallback := (Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ])
+		                             ifNotNil: [ :cls | cls instVarNamed: #lastFallback ].
 	savedUseGoogleSans := ModernMorphic useGoogleSansFonts.
+	savedUseMaterialIcons := ModernMorphic useMaterialIcons.
 	savedUseCairo := ModernMorphic useCairoStamps.
+	"Keep non-icon widget unit tests fast by skipping 1,125-PNG MaterialSymbols rebuilds unless the test explicitly enables useMaterialIcons"
+	ModernMorphic instVarNamed: #useMaterialIcons put: false.
 	savedFonts := ModernMorphic captureStandardFonts.
 	savedOverrideGroups := ModernMorphic overridesClass
 		                       ifNil: [ #(  ) ]
@@ -58,7 +81,9 @@ ModernMorphicThemeTest >> setUp [
 { #category : 'running' }
 ModernMorphicThemeTest >> tearDown [
 
+	| abstractMaterialClass |
 	ModernMorphic instVarNamed: #useGoogleSansFonts put: savedUseGoogleSans.
+	ModernMorphic instVarNamed: #useMaterialIcons put: false.
 	ModernMorphic instVarNamed: #useCairoStamps put: savedUseCairo.
 	savedWasInstalled == true
 		ifTrue: [
@@ -69,6 +94,23 @@ ModernMorphicThemeTest >> tearDown [
 			ModernMorphic uninstall.
 			UITheme current class == savedThemeClass ifFalse: [
 				savedThemeClass beCurrent ] ].
+	abstractMaterialClass := Smalltalk globals at: #MaterialAbstractThemeIcons ifAbsent: [ nil ].
+	abstractMaterialClass ifNotNil: [
+		abstractMaterialClass allSubclasses do: [ :each |
+			each unsubscribeFromThemeChanges ] ].
+	(Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ]) ifNotNil: [ :packClass |
+		packClass instVarNamed: #lastFallback put: savedMaterialLastFallback ].
+	(Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ]) ifNotNil: [ :ti |
+		savedThemeIconsCurrent
+			ifNil: [
+				(ti classPool includesKey: #Current) ifTrue: [
+					ti classVarNamed: #Current put: nil ] ]
+			ifNotNil: [ :pack |
+				((ti classPool includesKey: #Current) and: [
+					 (ti classVarNamed: #Current) == pack ]) ifFalse: [ pack beCurrent ].
+				(abstractMaterialClass notNil and: [ pack isKindOf: abstractMaterialClass ])
+					ifTrue: [ pack class subscribeToThemeChanges ] ] ].
+	ModernMorphic instVarNamed: #useMaterialIcons put: savedUseMaterialIcons.
 	ModernMorphic overridesClass ifNotNil: [ :ov |
 		savedOverrideGroups isEmpty
 			ifTrue: [ ov uninstall ]
@@ -87,7 +129,10 @@ ModernMorphicThemeTest >> tearDown [
 	ModernMorphic instVarNamed: #previousThemeClass put: savedPreviousThemeClass.
 	ModernMorphic instVarNamed: #previousFonts put: savedPreviousFonts.
 	ModernMorphic instVarNamed: #previousFontsInUse put: savedPreviousFontsInUse.
+	ModernMorphic instVarNamed: #previousIconPack put: savedPreviousIconPack.
+	ModernMorphic instVarNamed: #installedMaterialIcons put: savedInstalledMaterialIcons.
 	ModernCairoStamps flushCache.
+	ModernIconScaleRegistry reset.
 	super tearDown
 ]
 
@@ -361,6 +406,86 @@ ModernMorphicThemeTest >> testLiveThemeSwitchPreservesRichTextAndTreeSitterColor
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testMaterialSymbolsIconsFollowThemeAndRefreshLive [
+
+	| packClass stockPack window alphaIcon plainIcon menuItem rgbOf lightRgb darkRgb addLight statusGreen addDark |
+	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [
+		             ^ self skip: 'MaterialSymbolsThemeIcons unavailable' ].
+	rgbOf := [ :form |
+		         | nonTransparent |
+		         form unhibernate.
+		         nonTransparent := form bits select: [ :w | (w bitShift: -24) > 0 ].
+		         self assert: nonTransparent isNotEmpty.
+		         (nonTransparent collect: [ :w | w bitAnd: 16rFFFFFF ]) asSet ].
+	ModernMorphic uninstall.
+	packClass isInstalled ifTrue: [ packClass uninstall ].
+	stockPack := Smalltalk ui icons.
+	ModernMorphic instVarNamed: #useMaterialIcons put: true.
+
+	window := SystemWindow labelled: 'Live Material Symbols Refresh'.
+	alphaIcon := (stockPack iconNamed: #add) asAlphaImageMorph.
+	plainIcon := (stockPack iconNamed: #refresh) asMorph.
+	menuItem := MenuItemMorph new
+		            contents: 'Save';
+		            icon: (stockPack iconNamed: #smallSave);
+		            yourself.
+	window
+		addMorph: alphaIcon frame: (0 @ 0 corner: 0.3 @ 0.5);
+		addMorph: plainIcon frame: (0.3 @ 0 corner: 0.6 @ 0.5);
+		addMorph: menuItem frame: (0.6 @ 0 corner: 1 @ 0.5).
+	[
+	"1. Installing Modern Light installs MaterialSymbolsThemeIcons following Light textColor (#1F2328), keeps semantic status colors, and upgrades open widgets live"
+	ModernMorphic installLight.
+	self assert: packClass isInstalled.
+	self assert: packClass installed followsTheme.
+	self deny: packClass installed monochrome.
+	lightRgb := (ModernLightTheme new textColor pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
+	addLight := Smalltalk ui icons iconNamed: #add.
+	self assert: (rgbOf value: addLight) equals: (Set with: lightRgb).
+	statusGreen := Smalltalk ui icons iconNamed: #testGreen.
+	self deny: (rgbOf value: statusGreen) equals: (Set with: lightRgb).
+	self assert: alphaIcon formSet forms size >= 3.
+	self assert: alphaIcon formSet forms first == addLight.
+	self assert: plainIcon formSet forms first == (Smalltalk ui icons iconNamed: #refresh).
+	self assert: menuItem iconFormSet forms first == (Smalltalk ui icons iconNamed: #smallSave).
+
+	"2. Switching to Modern Dark retints MaterialSymbolsThemeIcons to Dark textColor (#C0CAF5) and updates open widgets live"
+	ModernMorphic installDark.
+	self assert: packClass isInstalled.
+	darkRgb := (ModernDarkTheme new textColor pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
+	addDark := Smalltalk ui icons iconNamed: #add.
+	self assert: (rgbOf value: addDark) equals: (Set with: darkRgb).
+	self assert: alphaIcon formSet forms first == addDark.
+	self assert: plainIcon formSet forms first == (Smalltalk ui icons iconNamed: #refresh).
+	self assert: menuItem iconFormSet forms first == (Smalltalk ui icons iconNamed: #smallSave).
+
+	"3. Toggling useMaterialIcons false -> true while installed preserves ModernMorphic ownership so uninstall still restores exact stockPack identity"
+	ModernMorphic useMaterialIcons: false.
+	self deny: packClass isInstalled.
+	self assert: Smalltalk ui icons == stockPack.
+	ModernMorphic useMaterialIcons: true.
+	self assert: packClass isInstalled.
+	ModernMorphic uninstall.
+	self deny: packClass isInstalled.
+	self assert: Smalltalk ui icons == stockPack.
+	self assert: alphaIcon formSet forms first == (stockPack iconNamed: #add).
+
+	"4. Pre-installed custom MaterialSymbolsThemeIcons (e.g. Batteries gray monochrome) is preserved across ModernMorphic theme switches and uninstall"
+	packClass installColor: Color gray monochrome: true.
+	ModernMorphic installLight.
+	self assert: packClass installed color equals: Color gray.
+	self assert: packClass installed monochrome.
+	ModernMorphic installDark.
+	self assert: packClass installed color equals: Color gray.
+	self assert: packClass installed monochrome.
+	ModernMorphic uninstall.
+	self assert: packClass isInstalled.
+	self assert: packClass installed color equals: Color gray.
+	self assert: packClass installed monochrome ]
+		ensure: [ window delete ]
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testModernRoundedFillStyleRespondsToColorAndFocusRingAndCheckboxes [
 
 	| fill light dark win button focus cb margin btnForm |
@@ -569,4 +694,149 @@ ModernMorphicThemeTest >> testToggleThemeAndVerify [
 	ModernMorphic toggleTheme.
 	self assert: ModernMorphic isLight.
 	self assert: ModernMorphic verify isEmpty
+]
+
+{ #category : 'tests' }
+ModernMorphicThemeTest >> testWindowsHaveNoDropShadowHaloAndUseAntiAliasedRoundedCorners [
+
+	| bg win container embedded drawAt1x drawAt2x f1x f2x borderCol |
+	bg := Color fromHexString: 'FF00FF'.
+	ModernMorphic installLight.
+	win := SystemWindow labelled: 'Rounded No-Halo Window'.
+	win bounds: (20 @ 20 extent: 220 @ 140).
+	container := PanelMorph new.
+	embedded := SystemWindow labelled: 'Embedded'.
+	container addMorph: embedded.
+	UITheme current
+		configureWindowBorderFor: embedded;
+		configureWindowDropShadowFor: embedded.
+	[
+	self assert: embedded isEmbedded.
+	self deny: win hasDropShadow.
+	self assert: win fullBounds equals: win bounds.
+	self assert: win wantsRoundedCorners.
+	self assert: (UITheme current windowPreferredCornerStyleFor: win) equals: #rounded.
+	self assert: (UITheme current windowPreferredCornerStyleFor: embedded) equals: #square.
+	self deny: embedded wantsRoundedCorners.
+	self assert: embedded borderWidth equals: 0.
+
+	drawAt1x := [
+		            | form fc |
+		            form := Form extent: 260 @ 180 depth: 32.
+		            form fillColor: bg.
+		            fc := FormCanvas on: form.
+		            win fullDrawOn: fc.
+		            form ].
+	drawAt2x := [
+		            | form fc sc |
+		            form := Form extent: 520 @ 360 depth: 32.
+		            form fillColor: bg.
+		            fc := FormCanvas on: form.
+		            sc := ScalingCanvas formCanvas: fc scale: 2.
+		            win fullDrawOn: sc.
+		            form ].
+
+	f1x := drawAt1x value.
+	"Zero outer halo anywhere outside win bounds (20@20 extent: 220@140 -> 20..239 x 20..159)"
+	#( 1 4 10 15 ) do: [ :d |
+		self assert: (f1x colorAt: (20 - d) @ 90) equals: bg.
+		self assert: (f1x colorAt: (239 + d) @ 90) equals: bg.
+		self assert: (f1x colorAt: 130 @ (20 - d)) equals: bg.
+		self assert: (f1x colorAt: 130 @ (159 + d)) equals: bg ].
+	"All 4 outer corner pixels inside win bounds are rounded away to pure background"
+	self assert: (f1x colorAt: 20 @ 20) equals: bg.
+	self assert: (f1x colorAt: 239 @ 20) equals: bg.
+	self assert: (f1x colorAt: 20 @ 159) equals: bg.
+	self assert: (f1x colorAt: 239 @ 159) equals: bg.
+
+	f2x := drawAt2x value.
+	"At 2x ScalingCanvas (win physical bounds 40..479 x 40..319, physical radius 16): zero outer halo and all 4 corners cleanly rounded"
+	#( 1 6 16 28 ) do: [ :d |
+		self assert: (f2x colorAt: (40 - d) @ 180) equals: bg.
+		self assert: (f2x colorAt: (479 + d) @ 180) equals: bg.
+		self assert: (f2x colorAt: 260 @ (40 - d)) equals: bg.
+		self assert: (f2x colorAt: 260 @ (319 + d)) equals: bg ].
+	self assert: (f2x colorAt: 40 @ 40) equals: bg.
+	self assert: (f2x colorAt: 479 @ 40) equals: bg.
+	self assert: (f2x colorAt: 40 @ 319) equals: bg.
+	self assert: (f2x colorAt: 479 @ 319) equals: bg.
+
+	"Switch live to Modern Dark: open window stays rounded with zero drop-shadow halo and zero white/light fill leak on outer arc"
+	ModernMorphic installDark.
+	self deny: win hasDropShadow.
+	self assert: win wantsRoundedCorners.
+	borderCol := UITheme current borderColor.
+	f2x := drawAt2x value.
+	self assert: (f2x colorAt: 40 @ 40) equals: bg.
+	self assert: (f2x colorAt: 39 @ 180) equals: bg.
+	"Straight top border midpoint at y=40 is exact dark borderColor"
+	self
+		assert: (f2x pixelValueAt: 260 @ 40)
+		equals: (borderCol pixelValueForDepth: 32).
+
+	"Uninstalling back to stock PharoLightTheme reverts open window to square corners cleanly"
+	ModernMorphic uninstall.
+	self deny: win wantsRoundedCorners ]
+		ensure: [
+			win delete.
+			container delete ]
+]
+
+{ #category : 'tests' }
+ModernMorphicThemeTest >> testZeroDeprecationsDuringInstallDrawSwitchAndUninstall [
+
+	| world prevRenderer renderer deps evt |
+	ModernMorphic instVarNamed: #useMaterialIcons put: true.
+	world := UITheme currentWorld.
+	prevRenderer := (world instVarNamed: #worldState) worldRenderer.
+	renderer := ModernMorphicHiDPIWorldRendererStub new
+		            world: world;
+		            scale: 2;
+		            screenSize: (world extent max: 800 @ 600);
+		            yourself.
+	deps := OrderedCollection new.
+	[
+	(world instVarNamed: #worldState) worldRenderer: renderer.
+	[
+	ModernMorphic installLight.
+	(world submorphs select: [ :m | m isKindOf: TaskbarMorph ]) do: [ :tb |
+		self assert: tb width equals: world width ].
+	world fullRepaintNeeded.
+	world displayWorld.
+	(world submorphs detect: [ :m | m isKindOf: TaskbarMorph ] ifNone: [ nil ])
+		ifNotNil: [ :tb |
+			tb height: tb height + 2.
+			world layoutChanged ].
+	evt := MouseMoveEvent new
+		       setType: #mouseMove
+		       startPoint: 40 @ 40
+		       endPoint: 50 @ 50
+		       trail: { (40 @ 40). (50 @ 50) }
+		       buttons: 0
+		       hand: world activeHand
+		       stamp: Time millisecondClockValue.
+	world activeHand handleEvent: evt.
+	(world submorphs select: [ :m | m isKindOf: TaskbarMorph ]) do: [ :tb |
+		self assert: tb owner == world.
+		self assert: tb world == world ].
+	ModernMorphic installDark.
+	world fullRepaintNeeded.
+	world displayWorld.
+	ModernMorphic toggleTheme.
+	world fullRepaintNeeded.
+	world displayWorld.
+	ModernMorphic uninstall ]
+		on: Deprecation
+		do: [ :dep |
+			deps add: dep description.
+			dep resume ] ]
+		ensure: [
+			(world instVarNamed: #worldState) worldRenderer: prevRenderer.
+			[ world fullRepaintNeeded ]
+				on: Error
+				do: [ :e |  ] ].
+	self assert: renderer drawCount >= 3.
+	self
+		assert: deps isEmpty
+		description: 'Unexpected Deprecations: ' , ('; ' join: deps)
 ]

@@ -4,7 +4,7 @@ I am the crisp Daylight `UITheme` of `ModernMorphic` (the default UI theme of Ph
 - Semantic Daylight palette (`ModernLightColorConfigurator`) and harmonized `#modernLightStyleTable` Shout syntax highlighting;
 - Quiet 8 px pill scrollbars without arrow boxes, thumb shadows, or 3D inset bevels;
 - `ModernTabPanelBorderStyle` (1 px top hairline + 2 px `#0969DA` active-tab underline, flush `#FFFFFF` content surface with zero 4 px slate frame);
-- Anti-aliased rounded buttons, 1 px `#D0D7DE` hairline borders, Cairo 9-slice soft window drop shadows, and multi-scale vector window controls (`1x`, `1.5x`, `2x`).
+- Anti-aliased rounded buttons, physical-pixel anti-aliased rounded window corners (8 px radius, 1 px `#D0D7DE` hairline border with zero outer drop-shadow halo), and multi-scale vector window controls (`1x`, `1.5x`, `2x`).
 "
 Class {
 	#name : 'ModernLightTheme',
@@ -163,6 +163,7 @@ ModernLightTheme >> defaultSettings [
 
 	^ super defaultSettings
 		  preferGradientFill: false;
+		  preferRoundCorner: true;
 		  flatMenu: true;
 		  menuSelectionTextColor: Color white;
 		  yourself
@@ -197,9 +198,9 @@ ModernLightTheme >> initialize [
 
 	super initialize.
 	useScrollbarThumbShadow := false.
-	self windowActiveDropShadowStyle: #diffuse.
 	settings
 		preferGradientFill: false;
+		preferRoundCorner: true;
 		flatMenu: true
 ]
 
@@ -509,4 +510,10 @@ ModernLightTheme >> windowMinimizeOverFormSet [
 ModernLightTheme >> windowMinimizePassiveFormSet [
 
 	^ ModernCairoStamps windowControlFormSetKind: #minimize state: #passive isDark: false
+]
+
+{ #category : 'defaults' }
+ModernLightTheme >> windowPreferredCornerStyleFor: aWindow [
+
+	^ ModernThemeChrome windowPreferredCornerStyleFor: aWindow in: self
 ]

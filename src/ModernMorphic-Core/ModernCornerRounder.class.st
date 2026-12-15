@@ -19,6 +19,7 @@ ModernCornerRounder class >> blendCornerUnder: underForm over: overForm outerAlp
 	underBits := underForm bits.
 	overBits := overForm bits.
 	outBits := out bits.
+	br := bg := bb := ba := 0.
 	hasBorder := borderAlphas notNil and: [
 		             borderColor notNil and: [ borderColor isTransparent not ] ].
 	hasBorder ifTrue: [
@@ -27,39 +28,36 @@ ModernCornerRounder class >> blendCornerUnder: underForm over: overForm outerAlp
 		bb := (borderColor blue * 255) rounded.
 		ba := (borderColor alpha * 255) rounded ].
 	1 to: m * m do: [ :idx |
-		| cov |
-		cov := outerAlphas at: idx.
-		cov = 0
+		| outerA |
+		outerA := outerAlphas at: idx.
+		outerA = 0
 			ifTrue: [ outBits at: idx put: (underBits at: idx) ]
 			ifFalse: [
-				| overWord fgR fgG fgB fgA bCov underWord uR uG uB uA inv outA outR outG outB |
+				| bRaw bWeight overWord overWeight underWeight fgR fgG fgB fgA underWord uR uB uG uA outA outR outG outB |
+				bRaw := hasBorder
+					        ifTrue: [ (borderAlphas at: idx) min: outerA ]
+					        ifFalse: [ 0 ].
+				bWeight := (bRaw * ba + 127) // 255.
 				overWord := overBits at: idx.
-				fgA := (overWord bitShift: -24) bitAnd: 16rFF.
-				fgR := (overWord bitShift: -16) bitAnd: 16rFF.
-				fgG := (overWord bitShift: -8) bitAnd: 16rFF.
-				fgB := overWord bitAnd: 16rFF.
-				hasBorder ifTrue: [
-					bCov := ((borderAlphas at: idx) * ba + 127) // 255.
-					bCov > 0 ifTrue: [
-						| invB |
-						invB := 255 - bCov.
-						fgR := (br * bCov + (fgR * invB) + 127) // 255.
-						fgG := (bg * bCov + (fgG * invB) + 127) // 255.
-						fgB := (bb * bCov + (fgB * invB) + 127) // 255.
-						fgA := bCov + ((fgA * invB + 127) // 255) ] ].
-				(cov = 255 and: [ hasBorder not ])
+				(outerA = 255 and: [ bWeight = 0 ])
 					ifTrue: [ outBits at: idx put: overWord ]
 					ifFalse: [
+						"Exact 3-way partition of unity (bWeight + overWeight + underWeight == 255); when borderColor is opaque (ba = 255), overWeight = 0 on the outer arc so zero interior fill color leaks outside the rounded border"
+						overWeight := outerA - bWeight.
+						underWeight := 255 - outerA.
+						fgA := (overWord bitShift: -24) bitAnd: 16rFF.
+						fgR := (overWord bitShift: -16) bitAnd: 16rFF.
+						fgG := (overWord bitShift: -8) bitAnd: 16rFF.
+						fgB := overWord bitAnd: 16rFF.
 						underWord := underBits at: idx.
 						uA := (underWord bitShift: -24) bitAnd: 16rFF.
 						uR := (underWord bitShift: -16) bitAnd: 16rFF.
 						uG := (underWord bitShift: -8) bitAnd: 16rFF.
 						uB := underWord bitAnd: 16rFF.
-						inv := 255 - cov.
-						outR := (fgR * cov + (uR * inv) + 127) // 255.
-						outG := (fgG * cov + (uG * inv) + 127) // 255.
-						outB := (fgB * cov + (uB * inv) + 127) // 255.
-						outA := (fgA * cov + (uA * inv) + 127) // 255.
+						outR := (br * bWeight + (fgR * overWeight) + (uR * underWeight) + 127) // 255.
+						outG := (bg * bWeight + (fgG * overWeight) + (uG * underWeight) + 127) // 255.
+						outB := (bb * bWeight + (fgB * overWeight) + (uB * underWeight) + 127) // 255.
+						outA := (255 * bWeight + (fgA * overWeight) + (uA * underWeight) + 127) // 255.
 						outBits
 							at: idx
 							put: ((outA bitShift: 24) bitOr:
@@ -80,6 +78,7 @@ ModernCornerRounder class >> cornerRectFor: physBounds index: cornerIndex size: 
 { #category : 'accessing' }
 ModernCornerRounder class >> logicalCornerRadiusFor: aMorph [
 
+	aMorph isSystemWindow ifTrue: [ ^ 8 ].
 	^ 6
 ]
 
