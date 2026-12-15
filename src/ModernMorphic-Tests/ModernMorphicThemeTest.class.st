@@ -215,6 +215,53 @@ ModernMorphicThemeTest >> testDirectThemeBeCurrentInstallsAndRestoresPreviousThe
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testEditorBlinkingCursorVisibleOverSelectionBar [
+
+	| light dark assertCursorVisibleIn |
+	light := ModernLightTheme new.
+	dark := ModernDarkTheme new.
+	"RubCurrentLineBarDecorator draws on top of RubCursor, so selectionBarColor must stay translucent"
+	self assert: light selectionBarColor alpha < 0.25.
+	self assert: dark selectionBarColor alpha < 0.25.
+
+	assertCursorVisibleIn := [ :expectedCursorColor |
+		                         | editor ta cursor form canvas cursorRect cursorPixels cursorRgb hasCursor |
+		                         editor := RubScrolledTextMorph new
+			                                   bounds: (0 @ 0 extent: 320 @ 100);
+			                                   beForSmalltalkCode;
+			                                   updateTextWith: 'alpha beta gamma';
+			                                   yourself.
+		                         editor fullBounds.
+		                         ta := editor textArea.
+		                         ta selectFrom: 7 to: 6.
+		                         cursor := ta cursor.
+		                         self assert: cursor notNil.
+		                         cursor updateBounds.
+		                         cursor color: expectedCursorColor.
+		                         form := Form extent: 320 @ 100 depth: 32.
+		                         form fillColor: UITheme current backgroundColor.
+		                         canvas := FormCanvas on: form.
+		                         editor fullDrawOn: canvas.
+		                         cursorRect := (cursor boundsIn: editor) truncated intersect: form boundingBox.
+		                         self assert: cursorRect width >= 1.
+		                         self assert: cursorRect height >= 8.
+		                         cursorRgb := expectedCursorColor.
+		                         cursorPixels := (cursorRect top + 2 to: cursorRect bottom - 2)
+			                                         collect: [ :y | form colorAt: cursorRect left @ y ].
+		                         "Cursor pixels must closely match expectedCursorColor (not painted over by an opaque selectionBarColor)"
+		                         hasCursor := cursorPixels allSatisfy: [ :c |
+			                                      (c red - cursorRgb red) abs < 0.15 and: [
+				                                      (c green - cursorRgb green) abs < 0.15 and: [
+					                                      (c blue - cursorRgb blue) abs < 0.15 ] ] ].
+		                         self assert: hasCursor ].
+
+	ModernMorphic installLight.
+	assertCursorVisibleIn value: UITheme current textColor.
+	ModernMorphic installDark.
+	assertCursorVisibleIn value: UITheme current textColor
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testGoogleSansFontsActivatedAndRestoredOnUninstall [
 
 	| googleSans |
@@ -434,12 +481,12 @@ ModernMorphicThemeTest >> testMaterialSymbolsIconsFollowThemeAndRefreshLive [
 		addMorph: plainIcon frame: (0.3 @ 0 corner: 0.6 @ 0.5);
 		addMorph: menuItem frame: (0.6 @ 0 corner: 1 @ 0.5).
 	[
-	"1. Installing Modern Light installs MaterialSymbolsThemeIcons following Light textColor (#1F2328), keeps semantic status colors, and upgrades open widgets live"
+	"1. Installing Modern Light installs MaterialSymbolsThemeIcons in Color gray, keeps semantic status colors, and upgrades open widgets live"
 	ModernMorphic installLight.
 	self assert: packClass isInstalled.
-	self assert: packClass installed followsTheme.
+	self assert: packClass installed color equals: Color gray.
 	self deny: packClass installed monochrome.
-	lightRgb := (ModernLightTheme new textColor pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
+	lightRgb := (Color gray pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
 	addLight := Smalltalk ui icons iconNamed: #add.
 	self assert: (rgbOf value: addLight) equals: (Set with: lightRgb).
 	statusGreen := Smalltalk ui icons iconNamed: #testGreen.
@@ -452,12 +499,19 @@ ModernMorphicThemeTest >> testMaterialSymbolsIconsFollowThemeAndRefreshLive [
 	"2. Switching to Modern Dark retints MaterialSymbolsThemeIcons to Dark textColor (#C0CAF5) and updates open widgets live"
 	ModernMorphic installDark.
 	self assert: packClass isInstalled.
+	self assert: packClass installed followsTheme.
 	darkRgb := (ModernDarkTheme new textColor pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
 	addDark := Smalltalk ui icons iconNamed: #add.
 	self assert: (rgbOf value: addDark) equals: (Set with: darkRgb).
 	self assert: alphaIcon formSet forms first == addDark.
 	self assert: plainIcon formSet forms first == (Smalltalk ui icons iconNamed: #refresh).
 	self assert: menuItem iconFormSet forms first == (Smalltalk ui icons iconNamed: #smallSave).
+
+	"2b. Switching back to Modern Light restores Color gray icons live"
+	ModernMorphic installLight.
+	self assert: packClass installed color equals: Color gray.
+	self assert: (rgbOf value: (Smalltalk ui icons iconNamed: #add)) equals: (Set with: lightRgb).
+	self assert: alphaIcon formSet forms first == (Smalltalk ui icons iconNamed: #add).
 
 	"3. Toggling useMaterialIcons false -> true while installed preserves ModernMorphic ownership so uninstall still restores exact stockPack identity"
 	ModernMorphic useMaterialIcons: false.

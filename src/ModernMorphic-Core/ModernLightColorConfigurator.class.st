@@ -358,8 +358,9 @@ ModernLightColorConfigurator >> selectedTabBorderColor [
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> selectionBarColor [
+	"Translucent current-line highlight (RubCurrentLineBarDecorator draws on top of RubCursor, so an opaque color would hide the blinking caret)"
 
-	^ self lightSelectionColor
+	^ (Color fromHexString: '0969DA') alpha: 0.08
 ]
 
 { #category : 'colors' }

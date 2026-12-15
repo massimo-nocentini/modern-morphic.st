@@ -55,10 +55,11 @@ ModernMorphic class >> activateGoogleSansFontsIfWanted [
 { #category : 'private' }
 ModernMorphic class >> activateMaterialIconsIfWanted [
 
-	| packClass themeIconsClass installedPack |
+	| packClass themeIconsClass installedPack targetColor |
 	self useMaterialIcons ifFalse: [ ^ self ].
 	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ ^ self ].
 	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
+	targetColor := self materialIconsColorForTheme: UITheme current.
 	installedPack := packClass installed.
 	installedPack
 		ifNil: [
@@ -69,18 +70,32 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 					                    ifFalse: [ nil ] ].
 			installedMaterialIcons := true.
 			self recordCurrentIconFormKeys.
-			packClass install.
+			packClass installColor: targetColor monochrome: false.
 			self recordCurrentIconFormKeys ]
 		ifNotNil: [ :pack |
 			(installed == true) ifFalse: [
 				installedMaterialIcons ifNil: [ installedMaterialIcons := false ] ].
-			pack followsTheme ifTrue: [
-				self recordCurrentIconFormKeys.
-				pack effectiveColor = UITheme current textColor ifFalse: [
-					pack provider flushCache.
-					pack build.
-					pack beCurrent ].
-				self recordCurrentIconFormKeys ] ]
+			installedMaterialIcons == true
+				ifTrue: [
+					| needsRebuild |
+					needsRebuild := pack color ~= targetColor or: [
+						                pack monochrome or: [
+							                targetColor isNil and: [
+								                pack effectiveColor ~= UITheme current textColor ] ] ].
+					needsRebuild
+						ifTrue: [
+							self recordCurrentIconFormKeys.
+							packClass installColor: targetColor monochrome: false.
+							self recordCurrentIconFormKeys ]
+						ifFalse: [ packClass subscribeToThemeChanges ] ]
+				ifFalse: [
+					pack followsTheme ifTrue: [
+						self recordCurrentIconFormKeys.
+						pack effectiveColor = UITheme current textColor ifFalse: [
+							pack provider flushCache.
+							pack build.
+							pack beCurrent ].
+						self recordCurrentIconFormKeys ] ] ]
 ]
 
 { #category : 'private' }
@@ -92,7 +107,7 @@ ModernMorphic class >> activateNotoFontsIfWanted [
 { #category : 'installing' }
 ModernMorphic class >> activateThemeClass: aThemeClass [
 
-	| wasInstalled |
+	| wasInstalled packClass |
 	wasInstalled := installed == true.
 	wasInstalled ifFalse: [
 		(self isModernThemeClass: UITheme current class) ifFalse: [
@@ -103,10 +118,16 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 	self installOverridesIfPresent.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
-	"Temporarily suppress onThemeChanged: and theme class>>beCurrent recursion during beCurrent so we refresh open windows once, not twice"
+	"Temporarily suppress onThemeChanged:, theme class>>beCurrent recursion, and duplicate MaterialSymbols rebuilds during beCurrent so icons rebuild once in the target theme color"
+	packClass := installedMaterialIcons == true
+		             ifTrue: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ]
+		             ifFalse: [ nil ].
+	packClass ifNotNil: [ packClass unsubscribeFromThemeChanges ].
 	refreshing := true.
 	activatingTheme := true.
-	[ aThemeClass beCurrent ] ensure: [
+	[
+	[ aThemeClass beCurrent ] ifCurtailed: [
+		packClass ifNotNil: [ packClass subscribeToThemeChanges ] ] ] ensure: [
 		activatingTheme := false.
 		refreshing := false ].
 	self activateMaterialIconsIfWanted.
@@ -304,6 +325,14 @@ ModernMorphic class >> isModernThemeClass: aClass [
 ]
 
 { #category : 'private' }
+ModernMorphic class >> materialIconsColorForTheme: aTheme [
+	"Use Color gray in ModernLightTheme and follow UITheme textColor (#C0CAF5) in ModernDarkTheme"
+
+	aTheme isDarkTheme ifTrue: [ ^ nil ].
+	^ Color gray
+]
+
+{ #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
 	"Keep overrides, MaterialSymbolsThemeIcons, Google Sans fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
@@ -403,6 +432,11 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 			^ morph changed ].
 	clsName = #RubPrimarySelectionMorph ifTrue: [
 		morph color: theme selectionColor.
+		^ morph changed ].
+	clsName = #RubCursor ifTrue: [
+		(morph respondsTo: #invisibleCursorColor) ifTrue: [
+			morph color ~= morph invisibleCursorColor ifTrue: [
+				morph color: theme textColor ] ].
 		^ morph changed ].
 	clsName = #RubGhostTextDisplayer ifTrue: [
 		(morph respondsTo: #textColor:) ifTrue: [
@@ -832,7 +866,7 @@ ModernMorphic class >> settingsOn: aBuilder [
 			self setDefault: true onSetting: iconsSetting.
 			iconsSetting
 				label: 'Use Material Symbols Rounded icons (MaterialSymbolsThemeIcons)';
-				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st tinted according to the active Light/Dark theme'.
+				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st (Color gray in Modern Light, #C0CAF5 in Modern Dark)'.
 			fontSetting := aBuilder setting: #useGoogleSansFonts.
 			fontSetting target: self.
 			self setDefault: true onSetting: fontSetting.
@@ -883,7 +917,7 @@ ModernMorphic class >> uninstall [
 	"Uninstall Tier 1 overrides, restore prior StandardFonts, prior ThemeIcons, and prior UITheme, flush caches, and refresh open windows"
 
 	<script>
-	| fallbackTheme |
+	| fallbackTheme packClass |
 	self recordCurrentIconFormKeys.
 	self overridesClass ifNotNil: [ :overrides | overrides uninstall ].
 	self restorePreviousFonts.
@@ -898,6 +932,10 @@ ModernMorphic class >> uninstall [
 				                 ifFalse: [ PharoLightTheme ] ].
 	previousThemeClass := nil.
 	installed := false.
+	packClass := installedMaterialIcons == true
+		             ifTrue: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ]
+		             ifFalse: [ nil ].
+	packClass ifNotNil: [ packClass unsubscribeFromThemeChanges ].
 	(self isModernThemeClass: UITheme current class) ifTrue: [
 		refreshing := true.
 		activatingTheme := true.
