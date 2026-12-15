@@ -142,15 +142,37 @@ ModernThemeChrome class >> hairlineBorderFor: aTheme [
 
 { #category : 'windows' }
 ModernThemeChrome class >> modernShadowMarginFor: aWindow in: aTheme [
-	"Enclosing integer physical margin matching active window shadow (spread 9, offsetY 3, pad = spread + |offsetY| + 2 = 14)"
+	"Enclosing integer physical margin (>= 14 * s active shadow pad on left/top/right, plus downward offsetY headroom at bottom)"
 
 	| s |
 	s := aTheme displayScaleFactor.
 	^ Margin
-		  left: (14 * s) ceiling
-		  top: (11 * s) ceiling
-		  right: (14 * s) ceiling
+		  left: (15 * s) ceiling
+		  top: (15 * s) ceiling
+		  right: (15 * s) ceiling
 		  bottom: (17 * s) ceiling
+]
+
+{ #category : 'focus' }
+ModernThemeChrome class >> newFocusIndicatorMorphFor: aMorph in: aTheme [
+
+	((aMorph isKindOf: PluggableButtonMorph) or: [ aMorph wantsRoundedCorners ])
+		ifTrue: [
+			^ BorderedMorph new
+				  fillStyle: (ModernRoundedFillStyle
+						   buttonFill: Color transparent
+						   border: (aTheme baseSelectionColorFor: aMorph)
+						   width: 1
+						   radius: 4);
+				  borderStyle: self noBorder;
+				  bounds: aMorph focusBounds ].
+	^ BorderedMorph new
+		  fillStyle: Color transparent;
+		  borderStyle: (SimpleBorderStyle new
+				   width: ((1 * aTheme displayScaleFactor) rounded max: 1);
+				   baseColor: (aTheme baseSelectionColorFor: aMorph);
+				   yourself);
+		  bounds: aMorph focusBounds
 ]
 
 { #category : 'scrollbars' }
@@ -278,7 +300,7 @@ ModernThemeChrome class >> windowDiffuseDropShadowOffsetRectangleIn: aTheme [
 
 	| s |
 	s := aTheme displayScaleFactor.
-	^ ((14 * s) ceiling @ (11 * s) ceiling) corner: ((14 * s) ceiling @ (17 * s) ceiling)
+	^ ((15 * s) ceiling @ (15 * s) ceiling) corner: ((15 * s) ceiling @ (17 * s) ceiling)
 ]
 
 { #category : 'windows' }

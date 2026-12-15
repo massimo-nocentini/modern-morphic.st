@@ -144,6 +144,24 @@ ModernMorphicThemeTest >> testDarkThemeHierarchyAndPaletteTokens [
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testDirectThemeBeCurrentInstallsAndRestoresPreviousTheme [
+
+	| stockTheme |
+	ModernMorphic uninstall.
+	stockTheme := Smalltalk globals at: #DarkBlueTheme ifAbsent: [ PharoLightTheme ].
+	stockTheme beCurrent.
+	self assert: UITheme current class == stockTheme.
+	ModernDarkTheme beCurrent.
+	self assert: ModernMorphic isInstalled.
+	self assert: ModernMorphic isDark.
+	self assert: (ModernMorphic instVarNamed: #previousThemeClass) == stockTheme.
+	ModernMorphic overridesClass ifNotNil: [ :ov |
+		self assert: ov installedGroups equals: ov groups ].
+	ModernMorphic uninstall.
+	self assert: UITheme current class == stockTheme
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testLightAndDarkContrastRatios [
 
 	| light lightCfg dark darkCfg |
@@ -235,6 +253,40 @@ ModernMorphicThemeTest >> testLiveOpenWindowThemeSwitchRefreshesWidgets [
 	self assert: table selectionColor asHexString asUppercase equals: 'DDF4FF'.
 	self assert: tabGroup contentMorph color asHexString asUppercase equals: 'FFFFFF' ]
 		ensure: [ window delete ]
+]
+
+{ #category : 'tests' }
+ModernMorphicThemeTest >> testModernRoundedFillStyleRespondsToColorAndFocusRingAndCheckboxes [
+
+	| fill light dark button focus cb margin |
+	fill := ModernRoundedFillStyle pillColor: Color red inset: 1.
+	self assert: fill color equals: Color red.
+	self assert: fill asColor equals: Color red.
+	light := ModernLightTheme new.
+	dark := ModernDarkTheme new.
+	button := PluggableButtonMorph new
+		          bounds: (10 @ 10 extent: 90 @ 28);
+		          yourself.
+	focus := light newFocusIndicatorMorphFor: button.
+	self assert: (focus fillStyle isKindOf: ModernRoundedFillStyle).
+	self assert: focus borderStyle width equals: 0.
+	margin := light modernShadowMarginFor: (SystemWindow labelled: 'Shadow Margin').
+	self assert: margin top >= 15.
+	self assert: margin left >= 15.
+	self assert: light checkboxSelectedFormSet forms size equals: 5.
+	self assert: light checkboxUnselectedFormSet forms size equals: 5.
+	self assert: dark checkboxSelectedFormSet forms size equals: 5.
+	self assert: dark radioButtonSelectedFormSet forms size equals: 5.
+	light checkboxMarkerForm unhibernate.
+	self assert: (light checkboxMarkerForm bits allSatisfy: [ :w | w = 0 ]).
+	cb := CheckboxButtonMorph new
+		      selected: true;
+		      bounds: (0 @ 0 extent: 16 @ 16);
+		      yourself.
+	ModernMorphic installLight.
+	cb themeChanged.
+	cb onImage unhibernate.
+	self assert: (cb onImage bits allSatisfy: [ :w | w = 0 ])
 ]
 
 { #category : 'tests' }

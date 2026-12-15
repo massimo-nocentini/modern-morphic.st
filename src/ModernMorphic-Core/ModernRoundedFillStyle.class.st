@@ -75,6 +75,12 @@ ModernRoundedFillStyle >> borderWidth: aNumber [
 ]
 
 { #category : 'accessing' }
+ModernRoundedFillStyle >> color [
+
+	^ self asColor
+]
+
+{ #category : 'accessing' }
 ModernRoundedFillStyle >> cornerRadius [
 
 	^ cornerRadius ifNil: [ 4 ]

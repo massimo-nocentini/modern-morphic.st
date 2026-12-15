@@ -16,7 +16,9 @@ Class {
 		'scaledCache',
 		'syncedIconPack',
 		'syncedIconsPerScale',
-		'syncedFormMappingSize'
+		'syncedScale1Size',
+		'syncedFormMappingSize',
+		'syncedIsDark'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -31,7 +33,7 @@ ModernIconScaleRegistry class >> customRegistry [
 { #category : 'syncing' }
 ModernIconScaleRegistry class >> ensureSynced [
 
-	| currentPack currentPerScale formMapping mappingSize |
+	| currentPack currentPerScale scale1Forms scale1Size formMapping mappingSize isDark |
 	currentPack := (Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ])
 		               ifNotNil: [ :cls |
 			               (cls classPool includesKey: #Current)
@@ -41,21 +43,31 @@ ModernIconScaleRegistry class >> ensureSynced [
 		                   [ currentPack iconsPerScale ]
 			                   on: Error
 			                   do: [ :e | nil ] ].
+	scale1Forms := currentPerScale ifNotNil: [
+		               currentPerScale
+			               at: 1.0
+			               ifAbsent: [ currentPerScale at: 1 ifAbsent: [ nil ] ] ].
+	scale1Size := scale1Forms ifNil: [ 0 ] ifNotNil: [ :d | d size ].
 	formMapping := (Smalltalk globals at: #ScalingCanvas ifAbsent: [ nil ])
 		               ifNotNil: [ :cls |
 			               (cls classPool includesKey: #FormMapping)
 				               ifTrue: [ cls classVarNamed: #FormMapping ]
 				               ifFalse: [ nil ] ].
 	mappingSize := formMapping ifNil: [ 0 ] ifNotNil: [ :m | m size ].
+	isDark := [ UITheme current isDarkTheme ]
+		          on: Error
+		          do: [ :e | false ].
 	(registry notNil and: [
 		 syncedIconPack == currentPack and: [
 			 syncedIconsPerScale == currentPerScale and: [
-				 syncedFormMappingSize = mappingSize ] ] ])
+				 syncedScale1Size = scale1Size and: [
+					 syncedFormMappingSize = mappingSize and: [ syncedIsDark == isDark ] ] ] ] ])
 		ifTrue: [ ^ self ].
 	self
 		rebuildForPack: currentPack
 		iconsPerScale: currentPerScale
 		formMapping: formMapping
+		isDark: isDark
 ]
 
 { #category : 'resolving' }
@@ -126,7 +138,7 @@ ModernIconScaleRegistry class >> fullFormSetForForm: aForm [
 ]
 
 { #category : 'private' }
-ModernIconScaleRegistry class >> rebuildForPack: aThemeIcons iconsPerScale: perScale formMapping: formMapping [
+ModernIconScaleRegistry class >> rebuildForPack: aThemeIcons iconsPerScale: perScale formMapping: formMapping isDark: isDark [
 
 	| map scale1Forms |
 	map := WeakIdentityKeyDictionary new.
@@ -158,10 +170,25 @@ ModernIconScaleRegistry class >> rebuildForPack: aThemeIcons iconsPerScale: perS
 									 extent: form1x extent
 									 depth: 32
 									 forms: forms asArray) ] ] ] ] ].
+	(Smalltalk globals at: #TabMorph ifAbsent: [ nil ]) ifNotNil: [ :tabMorphClass |
+		(tabMorphClass respondsTo: #closeIcon) ifTrue: [
+			| close1x |
+			close1x := [ tabMorphClass closeIcon ]
+				           on: Error
+				           do: [ :e | nil ].
+			(close1x notNil and: [
+				 close1x isForm and: [ (map includesKey: close1x) not ] ]) ifTrue: [
+				map
+					at: close1x
+					put: (ModernCairoStamps
+							 tabCloseFormSetBaseSize: close1x width
+							 isDark: isDark) ] ] ].
 	registry := map.
 	syncedIconPack := aThemeIcons.
 	syncedIconsPerScale := perScale.
-	syncedFormMappingSize := formMapping ifNil: [ 0 ] ifNotNil: [ :m | m size ]
+	syncedScale1Size := scale1Forms ifNil: [ 0 ] ifNotNil: [ :d | d size ].
+	syncedFormMappingSize := formMapping ifNil: [ 0 ] ifNotNil: [ :m | m size ].
+	syncedIsDark := isDark
 ]
 
 { #category : 'registering' }
@@ -194,7 +221,9 @@ ModernIconScaleRegistry class >> reset [
 	scaledCache := nil.
 	syncedIconPack := nil.
 	syncedIconsPerScale := nil.
-	syncedFormMappingSize := nil
+	syncedScale1Size := nil.
+	syncedFormMappingSize := nil.
+	syncedIsDark := nil
 ]
 
 { #category : 'syncing' }

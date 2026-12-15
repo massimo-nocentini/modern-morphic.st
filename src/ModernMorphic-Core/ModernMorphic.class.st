@@ -21,7 +21,8 @@ Class {
 		'previousFontsInUse',
 		'useNotoFonts',
 		'useCairoStamps',
-		'refreshing'
+		'refreshing',
+		'activatingTheme'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -54,9 +55,12 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 	installed := true.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
-	"Temporarily suppress onThemeChanged: during beCurrent so we refresh open windows once, not twice"
+	"Temporarily suppress onThemeChanged: and theme class>>beCurrent recursion during beCurrent so we refresh open windows once, not twice"
 	refreshing := true.
-	[ aThemeClass beCurrent ] ensure: [ refreshing := false ].
+	activatingTheme := true.
+	[ aThemeClass beCurrent ] ensure: [
+		activatingTheme := false.
+		refreshing := false ].
 	self refreshOpenWindowsThemeAlreadyAnnounced: true.
 	^ UITheme current
 ]
@@ -180,6 +184,12 @@ ModernMorphic class >> installOverridesIfPresent [
 ]
 
 { #category : 'testing' }
+ModernMorphic class >> isActivatingTheme [
+
+	^ activatingTheme == true
+]
+
+{ #category : 'testing' }
 ModernMorphic class >> isDark [
 
 	^ UITheme current isKindOf: ModernDarkTheme
@@ -278,6 +288,9 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 			morph secondarySelectionColor: theme secondarySelectionColor.
 			morph rowHeight isFloat ifTrue: [
 				morph rowHeight: morph class defaultRowHeight ].
+			[ morph resizeAllSubviews ]
+				on: Error
+				do: [ :e |  ].
 			^ morph refresh ].
 	(tabGroupClass notNil and: [ morph isKindOf: tabGroupClass ])
 		ifTrue: [
@@ -285,6 +298,14 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 				cm color: (theme subgroupColorFrom: theme windowColor).
 				cm borderStyle: (theme tabPanelBorderStyleFor: morph) ].
 			^ morph changed ].
+	clsName = #TabSelectorMorph ifTrue: [ ^ morph changed ].
+	clsName = #CheckboxButtonMorph ifTrue: [
+		morph onImage: (morph isRadioButton
+				 ifTrue: [ theme radioButtonMarkerForm ]
+				 ifFalse: [ theme checkboxMarkerForm ]).
+		morph fillStyle: morph fillStyleToUse.
+		morph borderStyle: morph borderStyleToUse.
+		^ morph changed ].
 	clsName = #TabLabelMorph ifTrue: [
 		{ morph normalLabel. morph selectedLabel } do: [ :lbl |
 			lbl ifNotNil: [
@@ -549,15 +570,21 @@ ModernMorphic class >> uninstall [
 	self restorePreviousFonts.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
-	fallbackTheme := previousThemeClass ifNil: [
-		                 (self isModernThemeClass: UITheme current class)
-			                 ifTrue: [ UITheme current class superclass ]
-			                 ifFalse: [ PharoLightTheme ] ].
+	fallbackTheme := (previousThemeClass notNil and: [
+		                  (self isModernThemeClass: previousThemeClass) not ])
+		                 ifTrue: [ previousThemeClass ]
+		                 ifFalse: [
+			                 (self isModernThemeClass: UITheme current class)
+				                 ifTrue: [ UITheme current class superclass ]
+				                 ifFalse: [ PharoLightTheme ] ].
 	previousThemeClass := nil.
 	installed := false.
 	(self isModernThemeClass: UITheme current class) ifTrue: [
 		refreshing := true.
-		[ fallbackTheme beCurrent ] ensure: [ refreshing := false ] ].
+		activatingTheme := true.
+		[ fallbackTheme beCurrent ] ensure: [
+			activatingTheme := false.
+			refreshing := false ] ].
 	self refreshOpenWindowsThemeAlreadyAnnounced: true
 ]
 

@@ -2,8 +2,8 @@
 I verify `ModernMorphicGuards` and `ModernMorphicOverrides` (Tier 1 SHA-256 source-guarded runtime patches):
 
 - All 4 override groups (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`) pass normalized-source SHA-256 verification;
-- Installing and uninstalling restores exact `CompiledMethod` object identity (`==`) across all 8 patched methods;
-- Core Pharo packages (`Graphics-Canvas`, `Morphic-Base`, `OSWindow-Core`, `Morphic-Widgets-FastTable`, `Morphic-Widgets-Tabs`) remain `modified == false` in `MCWorkingCopy` during install and after uninstall;
+- Installing and uninstalling restores exact `CompiledMethod` object identity (`==`) across all 16 patched methods;
+- Core Pharo packages (`Graphics-Canvas`, `Morphic-Base`, `OSWindow-Core`, `Morphic-Widgets-FastTable`, `Morphic-Widgets-Tabs`, `Rubric`) remain `modified == false` in `MCWorkingCopy` during install and after uninstall;
 - Simulated SHA-256 mismatches skip or auto-uninstall groups cleanly without raising errors;
 - Behavioral verification of `1.25x` / `1.5x` / `2x` `Form -> FormSet` HiDPI resolution (including odd `13x13 -> 20x20` icons), fractional damage-rectangle snapping, anti-aliased Cairo rounded corners + fallback, integer `FTTableMorph` row height, and flat `TabMorph` rendering.
 "
@@ -258,7 +258,7 @@ ModernMorphicOverridesTest >> testInstallVerifyAndUninstallRestoresExactCompiled
 			originals
 				at: (ModernMorphicOverrides keyOf: spec)
 				put: (cls compiledMethodAt: (spec at: 3)) ] ].
-	self assert: originals size equals: 14.
+	self assert: originals size equals: 16.
 	ModernMorphicOverrides install.
 	self assert: ModernMorphicOverrides installedGroups equals: ModernMorphicOverrides groups.
 	self assert: ModernMorphicOverrides verify isEmpty.
@@ -317,6 +317,57 @@ ModernMorphicOverridesTest >> testOddExtentFormSetAt1_5xPicksExactRounded20x20Le
 	self assert: picked extent equals: 20 @ 20.
 	self assert: (picked colorAt: 10 @ 10) green > 0.8.
 	self assert: (picked colorAt: 10 @ 10) red < 0.2
+]
+
+{ #category : 'tests' }
+ModernMorphicOverridesTest >> testRubScrollBarUsesRoundedPillFillStyleAndTabMorphCloseIconScalesHiDPI [
+
+	| savedTheme wasInstalled savedPrevTheme savedFontsInUse savedFonts editor rubBars close1x f15 f2 |
+	savedTheme := UITheme current class.
+	wasInstalled := ModernMorphic instVarNamed: #installed.
+	savedPrevTheme := ModernMorphic instVarNamed: #previousThemeClass.
+	savedFontsInUse := (Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ])
+		                   ifNotNil: [ :sets | sets inUse ].
+	savedFonts := ModernMorphic captureStandardFonts.
+	[
+	ModernMorphic installLight.
+	editor := RubScrolledTextMorph new
+		          extent: 220 @ 120;
+		          updateTextWith: (String lf join: ((1 to: 30) collect: #printString));
+		          yourself.
+	editor fullBounds.
+	rubBars := OrderedCollection new.
+	editor allMorphsDo: [ :m |
+		m class name = #RubScrollBar ifTrue: [ rubBars add: m ] ].
+	self assert: rubBars notEmpty.
+	rubBars do: [ :bar |
+		self assert: (bar normalThumbFillStyle isKindOf: ModernRoundedFillStyle).
+		self assert: (bar pressedThumbFillStyle isKindOf: ModernRoundedFillStyle).
+		self assert: (bar slider fillStyle isKindOf: ModernRoundedFillStyle) ].
+	close1x := TabMorph closeIcon.
+	f15 := ModernIconScaleRegistry scaledFormOrNilForRegistered: close1x atScale: 1.5.
+	f2 := ModernIconScaleRegistry scaledFormOrNilForRegistered: close1x atScale: 2.
+	self assert: f15 notNil.
+	self assert: f2 notNil.
+	self assert: f15 extent equals: (close1x extent * 1.5) rounded.
+	self assert: f2 extent equals: (close1x extent * 2) rounded ]
+		ensure: [
+			wasInstalled == true
+				ifTrue: [
+					(savedTheme includesBehavior: ModernDarkTheme)
+						ifTrue: [ ModernMorphic installDark ]
+						ifFalse: [ ModernMorphic installLight ] ]
+				ifFalse: [
+					ModernMorphic uninstall.
+					UITheme current class == savedTheme ifFalse: [ savedTheme beCurrent ] ].
+			(Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ]) ifNotNil: [ :sets |
+				sets isFreeTypeAvailable ifTrue: [
+					savedFontsInUse
+						ifNil: [ sets restorePharoDefaults ]
+						ifNotNil: [ :set | set useAsDefault ] ] ].
+			savedFonts do: [ :assoc | StandardFonts perform: assoc key with: assoc value ].
+			ModernMorphic instVarNamed: #installed put: wasInstalled.
+			ModernMorphic instVarNamed: #previousThemeClass put: savedPrevTheme ]
 ]
 
 { #category : 'tests' }

@@ -28,6 +28,23 @@ ModernCairoStampsTest >> tearDown [
 ]
 
 { #category : 'tests' }
+ModernCairoStampsTest >> testAutomaticInvalidationOnDirectThemeOrScaleChange [
+
+	ModernCairoStamps flushCache.
+	ModernCairoStamps atKey: #probeAuto ifAbsentPut: [ 111 ].
+	self assert: (ModernCairoStamps lruKeys includes: #probeAuto).
+	"Simulate a direct display scale or theme key change without calling ModernMorphic>>refreshOpenWindows"
+	ModernCairoStamps instVarNamed: #lastScaleKey put: 999.
+	ModernCairoStamps atKey: #afterScale ifAbsentPut: [ 222 ].
+	self deny: (ModernCairoStamps lruKeys includes: #probeAuto).
+	self assert: (ModernCairoStamps lruKeys includes: #afterScale).
+	ModernCairoStamps instVarNamed: #lastThemeKey put: #SimulatedOtherTheme.
+	ModernCairoStamps atKey: #afterTheme ifAbsentPut: [ 333 ].
+	self deny: (ModernCairoStamps lruKeys includes: #afterScale).
+	self assert: (ModernCairoStamps lruKeys includes: #afterTheme)
+]
+
+{ #category : 'tests' }
 ModernCairoStampsTest >> testBoundedLRUEvictionAndAccessOrder [
 
 	ModernCairoStamps maxEntries: 5.
@@ -107,6 +124,12 @@ ModernCairoStampsTest >> testNoCairoPureFormFallbackParity [
 				equals: { (16 @ 16). (20 @ 20). (24 @ 24). (32 @ 32). (40 @ 40) }.
 			fs forms do: [ :f |
 				self assert: (f bits anySatisfy: [ :w | (w bitShift: -24) > 0 ]) ] ].
+		#( #checkbox #radio ) do: [ :choiceKind |
+			#( true false ) do: [ :sel |
+				fs := ModernCairoStamps choiceControlFormSetKind: choiceKind selected: sel isDark: false.
+				self assert: fs forms size equals: 5.
+				fs forms do: [ :f |
+					self assert: (f bits anySatisfy: [ :w | (w bitShift: -24) > 0 ]) ] ] ].
 		masks := ModernCairoStamps cornerCoverageRadius: 8 cornerIndex: 1 borderWidth: 1.
 		self assert: masks first size equals: 64.
 		self assert: masks second size equals: 64.

@@ -14,6 +14,13 @@ Class {
 }
 
 { #category : 'accessing' }
+ModernDarkTheme class >> beCurrent [
+
+	ModernMorphic isActivatingTheme ifTrue: [ ^ super beCurrent ].
+	^ ModernMorphic installDark
+]
+
+{ #category : 'accessing' }
 ModernDarkTheme class >> colorConfiguratorClass [
 
 	^ ModernDarkColorConfigurator
@@ -83,6 +90,24 @@ ModernDarkTheme >> buttonSelectedBorderStyleFor: aButton [
 ModernDarkTheme >> buttonSelectedFillStyleFor: aButton [
 
 	^ ModernThemeChrome buttonSelectedFillStyleFor: aButton in: self
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> checkboxMarkerForm [
+
+	^ ModernCairoStamps emptyMarkerForm
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> checkboxSelectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #checkbox selected: true isDark: true
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> checkboxUnselectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #checkbox selected: false isDark: true
 ]
 
 { #category : 'accessing' }
@@ -197,6 +222,12 @@ ModernDarkTheme >> modernShadowMarginFor: aWindow [
 ]
 
 { #category : 'morph creation' }
+ModernDarkTheme >> newFocusIndicatorMorphFor: aMorph [
+
+	^ ModernThemeChrome newFocusIndicatorMorphFor: aMorph in: self
+]
+
+{ #category : 'morph creation' }
 ModernDarkTheme >> newScrollBarDownButtonFor: aScrollbar [
 
 	^ ModernThemeChrome newScrollBarDownButtonFor: aScrollbar in: self
@@ -206,6 +237,24 @@ ModernDarkTheme >> newScrollBarDownButtonFor: aScrollbar [
 ModernDarkTheme >> newScrollBarUpButtonFor: aScrollbar [
 
 	^ ModernThemeChrome newScrollBarUpButtonFor: aScrollbar in: self
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> radioButtonFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #radio selected: false isDark: true
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> radioButtonMarkerForm [
+
+	^ ModernCairoStamps emptyMarkerForm
+]
+
+{ #category : 'forms' }
+ModernDarkTheme >> radioButtonSelectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #radio selected: true isDark: true
 ]
 
 { #category : 'defaults' }

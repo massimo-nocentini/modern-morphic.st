@@ -4,7 +4,7 @@ I install, verify, and uninstall the SHA-256 source-guarded Tier 1 runtime patch
 1. `#hidpiIcons`: `Canvas>>#formSet:at:sourceRect:rule:`, `ScalingCanvas>>#scaledFormForFormSet:`, `#drawFormSet:at:`, `#translucentFormSet:at:`, `#stencilFormSet:at:color:`, `#formSet:at:sourceRect:rule:`, `#image:at:sourceRect:rule:`, `ImageMorph>>#form:`, and `AlphaImageMorph>>#image:size:` (crisp `FormSet` selection via `ModernIconScaleRegistry` across `1.25x`, `1.5x`, `2x`, including 1-element `FormSet` wrappers in `ImageMorph`, `AlphaImageMorph`, and `MenuItemMorph`);
 2. `#hidpiDamage`: `OSWorldRenderer>>#updateDamage:` (snap scaled damage rectangles via `(origin * scale) floor corner: (corner * scale) ceiling`);
 3. `#roundedCorners`: `FormCanvas>>#roundCornersOf:in:during:` and `PluggableCanvas>>#roundCornersOf:in:during:` (physical-pixel Cairo anti-aliased corner masking via `ModernCornerRounder`, falling back to `CornerRounder` without Cairo);
-4. `#metricsAndTabs`: `FTTableMorph class>>#defaultRowHeight` (comfortable integer row height) and Calypso's `TabMorph>>#drawOn:` (flat underline tab without diagonal polygon lines).
+4. `#metricsAndTabs`: `FTTableMorph class>>#defaultRowHeight` (comfortable integer row height), Calypso's `TabMorph>>#drawOn:` (flat underline tab without diagonal polygon lines), and `RubScrollBar>>#normalThumbFillStyle` / `#pressedThumbFillStyle` (preserve rounded pill `FillStyle` instead of flattening to a solid `Color`).
 
 All installations and restorations run unpreemptively inside `SystemAnnouncer uniqueInstance suspendAllWhile:` with `logged: false`, keeping every core Pharo `MCWorkingCopy` at `modified = false` and logging nothing in Epicea.
 "
@@ -447,6 +447,28 @@ ModernMorphicOverrides class >> sourceRoundCorners [
 ]
 
 { #category : 'tables' }
+ModernMorphicOverrides class >> sourceRubScrollBarNormalThumbFillStyle [
+
+	^ 'normalThumbFillStyle
+	<modernMorphicPatch: #metricsAndTabs>
+	| fs |
+	fs := self theme scrollbarNormalThumbFillStyleFor: self.
+	fs isSolidFill ifFalse: [ ^ fs ].
+	^ fs asColor darker'
+]
+
+{ #category : 'tables' }
+ModernMorphicOverrides class >> sourceRubScrollBarPressedThumbFillStyle [
+
+	^ 'pressedThumbFillStyle
+	<modernMorphicPatch: #metricsAndTabs>
+	| fs |
+	fs := self theme scrollbarPressedThumbFillStyleFor: self.
+	fs isSolidFill ifFalse: [ ^ fs ].
+	^ fs asColor darker'
+]
+
+{ #category : 'tables' }
 ModernMorphicOverrides class >> sourceScalingCanvasDrawFormSet [
 
 	^ 'drawFormSet: formSet at: point
@@ -597,7 +619,9 @@ ModernMorphicOverrides class >> specsOf: group [
 	group = #metricsAndTabs ifTrue: [
 		^ {
 			  { #FTTableMorph. true. #defaultRowHeight. self sourceFTTableDefaultRowHeight }.
-			  { #TabMorph. false. #drawOn:. self sourceTabMorphDrawOn } } ].
+			  { #TabMorph. false. #drawOn:. self sourceTabMorphDrawOn }.
+			  { #RubScrollBar. false. #normalThumbFillStyle. self sourceRubScrollBarNormalThumbFillStyle }.
+			  { #RubScrollBar. false. #pressedThumbFillStyle. self sourceRubScrollBarPressedThumbFillStyle } } ].
 	^ #(  )
 ]
 
@@ -630,7 +654,7 @@ ModernMorphicOverrides class >> targetClassOf: spec [
 
 { #category : 'tables' }
 ModernMorphicOverrides class >> touchedPackageNames [
-	"Answer the sorted Array of Pharo package names owning the 14 guarded target methods"
+	"Answer the sorted Array of Pharo package names owning the 16 guarded target methods"
 
 	| names |
 	names := Set new.

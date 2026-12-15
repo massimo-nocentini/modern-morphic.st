@@ -14,6 +14,13 @@ Class {
 }
 
 { #category : 'accessing' }
+ModernLightTheme class >> beCurrent [
+
+	ModernMorphic isActivatingTheme ifTrue: [ ^ super beCurrent ].
+	^ ModernMorphic installLight
+]
+
+{ #category : 'accessing' }
 ModernLightTheme class >> colorConfiguratorClass [
 
 	^ ModernLightColorConfigurator
@@ -83,6 +90,24 @@ ModernLightTheme >> buttonSelectedBorderStyleFor: aButton [
 ModernLightTheme >> buttonSelectedFillStyleFor: aButton [
 
 	^ ModernThemeChrome buttonSelectedFillStyleFor: aButton in: self
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> checkboxMarkerForm [
+
+	^ ModernCairoStamps emptyMarkerForm
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> checkboxSelectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #checkbox selected: true isDark: false
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> checkboxUnselectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #checkbox selected: false isDark: false
 ]
 
 { #category : 'accessing' }
@@ -197,6 +222,12 @@ ModernLightTheme >> modernShadowMarginFor: aWindow [
 ]
 
 { #category : 'morph creation' }
+ModernLightTheme >> newFocusIndicatorMorphFor: aMorph [
+
+	^ ModernThemeChrome newFocusIndicatorMorphFor: aMorph in: self
+]
+
+{ #category : 'morph creation' }
 ModernLightTheme >> newScrollBarDownButtonFor: aScrollbar [
 
 	^ ModernThemeChrome newScrollBarDownButtonFor: aScrollbar in: self
@@ -206,6 +237,24 @@ ModernLightTheme >> newScrollBarDownButtonFor: aScrollbar [
 ModernLightTheme >> newScrollBarUpButtonFor: aScrollbar [
 
 	^ ModernThemeChrome newScrollBarUpButtonFor: aScrollbar in: self
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> radioButtonFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #radio selected: false isDark: false
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> radioButtonMarkerForm [
+
+	^ ModernCairoStamps emptyMarkerForm
+]
+
+{ #category : 'forms' }
+ModernLightTheme >> radioButtonSelectedFormSet [
+
+	^ ModernCairoStamps choiceControlFormSetKind: #radio selected: true isDark: false
 ]
 
 { #category : 'defaults' }

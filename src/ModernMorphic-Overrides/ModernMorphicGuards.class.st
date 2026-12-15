@@ -92,7 +92,9 @@ ModernMorphicGuards class >> hashPairs [
 	'FormCanvas>>roundCornersOf:in:during:' '196e899d8e850562612ab4125a1ab4e961b491ddf145bff294ffa6303a64b8f4'
 	'PluggableCanvas>>roundCornersOf:in:during:' '196e899d8e850562612ab4125a1ab4e961b491ddf145bff294ffa6303a64b8f4'
 	'FTTableMorph class>>defaultRowHeight' '881c9c5da858e1f04e88e407dde2dbce6ceb664f7ca197a585c449a62d537dbf'
-	'TabMorph>>drawOn:' '0e020e403d66df4009257210c8505be3c6a9ab1c0c1404e6aac9fd8c1277191a' )
+	'TabMorph>>drawOn:' '0e020e403d66df4009257210c8505be3c6a9ab1c0c1404e6aac9fd8c1277191a'
+	'RubScrollBar>>normalThumbFillStyle' 'd33f12abe983ebf3b941c2dc33a9587dae691e33b7ee323d55972d3d93b6952f'
+	'RubScrollBar>>pressedThumbFillStyle' '86e6bdf79749ad3d40e07d6356e030016fea3d8c9526f84793e8269abeda97b8' )
 ]
 
 { #category : 'class initialization' }
