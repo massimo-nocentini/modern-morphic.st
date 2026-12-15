@@ -156,23 +156,14 @@ ModernThemeChrome class >> modernShadowMarginFor: aWindow in: aTheme [
 { #category : 'focus' }
 ModernThemeChrome class >> newFocusIndicatorMorphFor: aMorph in: aTheme [
 
-	((aMorph isKindOf: PluggableButtonMorph) or: [ aMorph wantsRoundedCorners ])
-		ifTrue: [
-			^ BorderedMorph new
-				  fillStyle: (ModernRoundedFillStyle
-						   buttonFill: Color transparent
-						   border: (aTheme baseSelectionColorFor: aMorph)
-						   width: 1
-						   radius: 4);
-				  borderStyle: self noBorder;
-				  bounds: aMorph focusBounds ].
-	^ BorderedMorph new
-		  fillStyle: Color transparent;
-		  borderStyle: (SimpleBorderStyle new
-				   width: ((1 * aTheme displayScaleFactor) rounded max: 1);
-				   baseColor: (aTheme baseSelectionColorFor: aMorph);
-				   yourself);
-		  bounds: aMorph focusBounds
+	| rounded |
+	rounded := (aMorph isKindOf: PluggableButtonMorph) or: [
+		           aMorph wantsRoundedCorners ].
+	^ ModernFocusIndicatorMorph new
+		  rounded: rounded;
+		  refreshForTarget: aMorph inTheme: aTheme;
+		  bounds: aMorph focusBounds;
+		  yourself
 ]
 
 { #category : 'scrollbars' }

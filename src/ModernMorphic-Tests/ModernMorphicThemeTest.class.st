@@ -1,5 +1,5 @@
 "
-I verify `ModernMorphic`, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, Shout syntax style tables, WCAG contrast ratios, quiet 8 px pill scrollbars, `ModernTabPanelBorderStyle`, Google Noto font activation/restoration, Pharo `<systemsettings>`, and live open-window theme refresh.
+I verify `ModernMorphic`, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, Shout syntax style tables, WCAG contrast ratios, quiet 8 px pill scrollbars, `ModernTabPanelBorderStyle`, Google Sans font activation/restoration, Pharo `<systemsettings>`, rich-text & Tree-sitter color preservation, and live open-window theme refresh.
 
 I save and restore the active `UITheme`, `StandardFonts`, and `ModernMorphic` state around every test so running me in `smoke.st` leaves the image untouched.
 "
@@ -13,7 +13,7 @@ Class {
 		'savedPreviousFonts',
 		'savedPreviousFontsInUse',
 		'savedFontsInUse',
-		'savedUseNoto',
+		'savedUseGoogleSans',
 		'savedUseCairo',
 		'savedFonts',
 		'savedOverrideGroups',
@@ -22,6 +22,14 @@ Class {
 	#category : 'ModernMorphic-Tests',
 	#package : 'ModernMorphic-Tests'
 }
+
+{ #category : 'helpers' }
+ModernMorphicThemeTest >> distinctTextColorsIn: aRubTextArea [
+
+	^ (aRubTextArea text runs values flatCollect: [ :attrs |
+		   attrs select: [ :attr | attr isKindOf: TextColor ] thenCollect: [ :attr | attr color ] ])
+		  asSet
+]
 
 { #category : 'running' }
 ModernMorphicThemeTest >> setUp [
@@ -36,7 +44,7 @@ ModernMorphicThemeTest >> setUp [
 	savedPreviousFontsInUse := ModernMorphic instVarNamed: #previousFontsInUse.
 	savedFontsInUse := (Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ])
 		                   ifNotNil: [ :sets | sets inUse ].
-	savedUseNoto := ModernMorphic useNotoFonts.
+	savedUseGoogleSans := ModernMorphic useGoogleSansFonts.
 	savedUseCairo := ModernMorphic useCairoStamps.
 	savedFonts := ModernMorphic captureStandardFonts.
 	savedOverrideGroups := ModernMorphic overridesClass
@@ -50,7 +58,7 @@ ModernMorphicThemeTest >> setUp [
 { #category : 'running' }
 ModernMorphicThemeTest >> tearDown [
 
-	ModernMorphic instVarNamed: #useNotoFonts put: savedUseNoto.
+	ModernMorphic instVarNamed: #useGoogleSansFonts put: savedUseGoogleSans.
 	ModernMorphic instVarNamed: #useCairoStamps put: savedUseCairo.
 	savedWasInstalled == true
 		ifTrue: [
@@ -162,6 +170,29 @@ ModernMorphicThemeTest >> testDirectThemeBeCurrentInstallsAndRestoresPreviousThe
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testGoogleSansFontsActivatedAndRestoredOnUninstall [
+
+	| googleSans |
+	googleSans := Smalltalk globals
+		              at: #GoogleSans
+		              ifAbsent: [ Smalltalk globals at: #GoogleSansFonts ifAbsent: [ nil ] ].
+	(googleSans isNil or: [ googleSans isFreeTypeAvailable not ]) ifTrue: [
+		^ self skip: 'GoogleSans or FreeType unavailable' ].
+	ModernMorphic uninstall.
+	FontsFamilySet restorePharoDefaults.
+	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
+	ModernMorphic useGoogleSansFonts: true.
+	self assert: ModernMorphic useNotoFonts.
+	ModernMorphic installLight.
+	self assert: googleSans isDefault.
+	self assert: StandardFonts defaultFont familyName equals: 'Google Sans'.
+	self assert: StandardFonts codeFont familyName equals: 'Google Sans Code'.
+	ModernMorphic uninstall.
+	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
+	self assert: StandardFonts codeFont familyName equals: 'Source Code Pro'
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testLightAndDarkContrastRatios [
 
 	| light lightCfg dark darkCfg |
@@ -256,20 +287,128 @@ ModernMorphicThemeTest >> testLiveOpenWindowThemeSwitchRefreshesWidgets [
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testLiveThemeSwitchPreservesRichTextAndTreeSitterColors [
+
+	| window richEditor richText kwColor strColor numColor tsPrim tsPgClass pg pgArea colors |
+	ModernMorphic installLight.
+	kwColor := Color fromHexString: '6F42C1'.
+	strColor := Color fromHexString: '22863A'.
+	numColor := Color fromHexString: 'D73A49'.
+	richText := 'plain keyword ''string'' 42000 trailing' asText.
+	richText addAttribute: (TextColor color: UITheme current textColor) from: 1 to: 5.
+	richText addAttribute: (TextColor color: kwColor) from: 7 to: 13.
+	richText addAttribute: (TextColor color: strColor) from: 15 to: 22.
+	richText addAttribute: (TextColor color: numColor) from: 24 to: 28.
+	richEditor := RubScrolledTextMorph new.
+	richEditor textArea textColor: UITheme current textColor.
+	richEditor setTextWith: richText.
+	window := SystemWindow labelled: 'Rich Text & Tree-sitter Color Preservation'.
+	window extent: 480 @ 240.
+	window addMorph: richEditor frame: (0 @ 0 corner: 1 @ 1).
+	tsPrim := Smalltalk globals at: #TSPrimitives ifAbsent: [ nil ].
+	tsPgClass := Smalltalk globals at: #TSPlaygroundPresenter ifAbsent: [ nil ].
+	pg := nil.
+	pgArea := nil.
+	(tsPrim notNil and: [ tsPrim isAvailable and: [ tsPgClass notNil ] ]) ifTrue: [
+		pg := tsPgClass open.
+		pg sourceCode: 'Point >> + aPoint [ "add" ^ (x + 1) @ ''ok'' ]'.
+		pgArea := (pg instVarNamed: #sourceEditor) adapter widget textArea ].
+	[
+	self assert: ((richEditor textArea respondsTo: #decoratorNamed:)
+			 ifTrue: [ (richEditor textArea decoratorNamed: #shoutStyler) isNil ]
+			 ifFalse: [ true ]).
+	colors := self distinctTextColorsIn: richEditor textArea.
+	self assert: colors size >= 4.
+	self assert: (colors includes: kwColor).
+	self assert: (colors includes: strColor).
+	self assert: (colors includes: numColor).
+	pgArea ifNotNil: [
+		self assert: (self distinctTextColorsIn: pgArea) size >= 3 ].
+
+	ModernMorphic installDark.
+	self assert: richEditor textArea textColor asHexString asUppercase equals: 'C0CAF5'.
+	colors := self distinctTextColorsIn: richEditor textArea.
+	self assert: colors size >= 4.
+	self assert: (colors includes: kwColor).
+	self assert: (colors includes: strColor).
+	self assert: (colors includes: numColor).
+	self assert: (colors includes: UITheme current textColor).
+	pgArea ifNotNil: [
+		| darkColors |
+		darkColors := (self distinctTextColorsIn: pgArea) collect: [ :c | c asHexString asUppercase ].
+		self assert: darkColors size >= 3.
+		self assert: (darkColors includes: '9ECE6A') ].
+
+	ModernMorphic installLight.
+	self assert: richEditor textArea textColor asHexString asUppercase equals: '1F2328'.
+	colors := self distinctTextColorsIn: richEditor textArea.
+	self assert: colors size >= 4.
+	self assert: (colors includes: kwColor).
+	self assert: (colors includes: strColor).
+	self assert: (colors includes: numColor).
+	self assert: (colors includes: UITheme current textColor).
+	pgArea ifNotNil: [
+		| lightColors |
+		lightColors := (self distinctTextColorsIn: pgArea) collect: [ :c | c asHexString asUppercase ].
+		self assert: lightColors size >= 3.
+		self assert: (lightColors includes: '22863A') ] ]
+		ensure: [
+			window delete.
+			pg ifNotNil: [
+				[ pg window close ]
+					on: Error
+					do: [ :e |  ] ] ]
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testModernRoundedFillStyleRespondsToColorAndFocusRingAndCheckboxes [
 
-	| fill light dark button focus cb margin |
+	| fill light dark win button focus cb margin btnForm |
 	fill := ModernRoundedFillStyle pillColor: Color red inset: 1.
 	self assert: fill color equals: Color red.
 	self assert: fill asColor equals: Color red.
 	light := ModernLightTheme new.
 	dark := ModernDarkTheme new.
+	ModernMorphic installLight.
+	win := SystemWindow labelled: 'Focus Indicator & Shadow Margin'.
 	button := PluggableButtonMorph new
-		          bounds: (10 @ 10 extent: 90 @ 28);
+		          label: 'Load Sample';
+		          bounds: (10 @ 30 extent: 110 @ 28);
 		          yourself.
-	focus := light newFocusIndicatorMorphFor: button.
+	win addMorph: button frame: (0 @ 0 corner: 1 @ 1).
+	[
+	focus := UITheme current newFocusIndicatorMorphFor: button.
+	self assert: (focus isKindOf: ModernFocusIndicatorMorph).
+	self assert: focus color isTransparent.
 	self assert: (focus fillStyle isKindOf: ModernRoundedFillStyle).
+	self assert: focus fillStyle fillColor isTransparent.
 	self assert: focus borderStyle width equals: 0.
+	button keyboardFocusChange: true.
+	(button submorphs detect: [ :m | m isKindOf: ModernFocusIndicatorMorph ] ifNone: [ nil ])
+		ifNotNil: [ :fi |
+			self assert: fi color isTransparent.
+			self assert: fi fillStyle fillColor isTransparent ].
+	ModernMorphic installDark.
+	win adoptPaneColor: UITheme current windowColor.
+	focus adoptPaneColor: UITheme current windowColor.
+	self assert: focus color isTransparent.
+	self assert: (focus fillStyle isKindOf: ModernRoundedFillStyle).
+	self assert: focus fillStyle fillColor isTransparent.
+	(button submorphs detect: [ :m | m isKindOf: ModernFocusIndicatorMorph ] ifNone: [ nil ])
+		ifNotNil: [ :fi |
+			self assert: fi color isTransparent.
+			self assert: (fi fillStyle isKindOf: ModernRoundedFillStyle).
+			self assert: fi fillStyle fillColor isTransparent.
+			self assert: fi fillStyle borderColor equals: UITheme current baseSelectionColor ].
+	btnForm := Form extent: button extent depth: 32.
+	btnForm fillColor: UITheme current windowColor.
+	(FormCanvas on: btnForm) translateBy: button topLeft negated during: [ :c |
+		button fullDrawOn: c ].
+	"Interior button label pixels remain visible (not painted over by an opaque focusIndicator box)"
+	self assert: ((4 to: btnForm height - 5) anySatisfy: [ :y |
+			 (8 to: btnForm width - 9) anySatisfy: [ :x |
+				 (btnForm colorAt: x @ y) luminance > 0.45 ] ]) ]
+		ensure: [ win delete ].
 	margin := light modernShadowMarginFor: (SystemWindow labelled: 'Shadow Margin').
 	self assert: margin top >= 15.
 	self assert: margin left >= 15.
@@ -287,26 +426,6 @@ ModernMorphicThemeTest >> testModernRoundedFillStyleRespondsToColorAndFocusRingA
 	cb themeChanged.
 	cb onImage unhibernate.
 	self assert: (cb onImage bits allSatisfy: [ :w | w = 0 ])
-]
-
-{ #category : 'tests' }
-ModernMorphicThemeTest >> testNotoFontsActivatedAndRestoredOnUninstall [
-
-	| noto |
-	noto := Smalltalk globals at: #NotoFonts ifAbsent: [ nil ].
-	(noto isNil or: [ noto isFreeTypeAvailable not ]) ifTrue: [
-		^ self skip: 'NotoFonts or FreeType unavailable' ].
-	ModernMorphic uninstall.
-	FontsFamilySet restorePharoDefaults.
-	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
-	ModernMorphic useNotoFonts: true.
-	ModernMorphic installLight.
-	self assert: noto isDefault.
-	self assert: StandardFonts defaultFont familyName equals: 'Noto Sans'.
-	self assert: StandardFonts codeFont familyName equals: 'Noto Sans Mono'.
-	ModernMorphic uninstall.
-	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
-	self assert: StandardFonts codeFont familyName equals: 'Source Code Pro'
 ]
 
 { #category : 'tests' }

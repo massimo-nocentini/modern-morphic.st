@@ -1,7 +1,7 @@
 "
 I load `modern-morphic.st`, Morphic & Spec2 UI modernization for Pharo 12 to 15:
 
-- `ModernMorphic-Core` (group `Core`): `ModernMorphic` facade, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, `ModernCairoStamps` (Athens-Cairo FFI 9-slice & vector stamp LRU cache with pure-`Form` fallback), Shout syntax tables, quiet widget chrome (`ModernTabPanelBorderStyle`, 8 px pill scrollbars, rounded buttons, crisp multi-scale window controls), `ModernIconScaleRegistry`, `ModernCornerRounder`, and Google Noto typography (`NotoFonts` from `github://massimo-nocentini/fonts.st:master/src`);
+- `ModernMorphic-Core` (group `Core`): `ModernMorphic` facade, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, `ModernCairoStamps` (Athens-Cairo FFI 9-slice & vector stamp LRU cache with pure-`Form` fallback), Shout syntax tables, quiet widget chrome (`ModernTabPanelBorderStyle`, 8 px pill scrollbars, rounded buttons, crisp multi-scale window controls), `ModernIconScaleRegistry`, `ModernCornerRounder`, and Google Sans typography (`GoogleSans` from `github://massimo-nocentini/fonts.st:master/src`);
 - `ModernMorphic-Overrides` (group `Overrides`): SHA-256 source-guarded runtime patches (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`) installed unpreemptively with `SystemAnnouncer` suspended so core Pharo packages stay `modified = false`;
 - `ModernMorphic-Tests` (group `Tests`): SUnit test suite;
 - group `default`: `Core`, `Overrides` and `Tests`.
@@ -25,7 +25,7 @@ BaselineOfModernMorphic >> baseline: spec [
 			with: [
 				spec
 					repository: 'github://massimo-nocentini/fonts.st:master/src';
-					loads: #( 'Noto' ) ].
+					loads: #( 'GoogleSans' ) ].
 		spec
 			package: 'ModernMorphic-Core'
 			with: [ spec requires: #( 'FontsST' ) ];

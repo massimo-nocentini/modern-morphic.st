@@ -2,14 +2,14 @@
 I am the facade of `modern-morphic.st`:
 
 ```smalltalk
-ModernMorphic installLight.   ""Activate ModernLightTheme, Google Noto fonts & SHA-256 guarded HiDPI overrides""
-ModernMorphic installDark.    ""Activate ModernDarkTheme, Google Noto fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic installLight.   ""Activate ModernLightTheme, Google Sans fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic installDark.    ""Activate ModernDarkTheme, Google Sans fonts & SHA-256 guarded HiDPI overrides""
 ModernMorphic toggleTheme.    ""Switch Light <-> Dark and refresh all open windows live""
 ModernMorphic uninstall.      ""Restore prior theme, prior StandardFonts, and exact stock methods""
 ModernMorphic verify.         ""Answer Array of consistency problem strings (empty when healthy)""
 ```
 
-I also expose Pharo `<systemsettings>` under Appearance and listen to `UIThemeChanged` so switching themes through Pharo's Settings Browser refreshes Shout caches, `ModernCairoStamps`, and all open `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph` instances live.
+I also expose Pharo `<systemsettings>` under Appearance and listen to `UIThemeChanged` so switching themes through Pharo's Settings Browser refreshes Shout caches, Tree-sitter stylers, `ModernCairoStamps`, and all open `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph` instances live.
 "
 Class {
 	#name : 'ModernMorphic',
@@ -19,7 +19,7 @@ Class {
 		'previousThemeClass',
 		'previousFonts',
 		'previousFontsInUse',
-		'useNotoFonts',
+		'useGoogleSansFonts',
 		'useCairoStamps',
 		'refreshing',
 		'activatingTheme'
@@ -29,18 +29,29 @@ Class {
 }
 
 { #category : 'private' }
-ModernMorphic class >> activateNotoFontsIfWanted [
+ModernMorphic class >> activateGoogleSansFontsIfWanted [
 
-	| noto sets |
-	self useNotoFonts ifFalse: [ ^ self ].
-	noto := Smalltalk globals at: #NotoFonts ifAbsent: [ ^ self ].
-	noto isFreeTypeAvailable ifFalse: [ ^ self ].
+	| fontSet sets |
+	self useGoogleSansFonts ifFalse: [ ^ self ].
+	fontSet := Smalltalk globals
+		           at: #GoogleSans
+		           ifAbsent: [
+			           Smalltalk globals
+				           at: #GoogleSansFonts
+				           ifAbsent: [ Smalltalk globals at: #NotoSansFonts ifAbsent: [ ^ self ] ] ].
+	fontSet isFreeTypeAvailable ifFalse: [ ^ self ].
 	sets := Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ].
-	(previousFonts isNil or: [ (installed == true) not and: [ noto isDefault not ] ])
+	(previousFonts isNil or: [ (installed == true) not and: [ fontSet isDefault not ] ])
 		ifTrue: [
 			previousFonts := self captureStandardFonts.
 			previousFontsInUse := sets ifNotNil: [ :s | s inUse ] ].
-	noto isDefault ifFalse: [ noto useAsDefault ]
+	fontSet isDefault ifFalse: [ fontSet useAsDefault ]
+]
+
+{ #category : 'private' }
+ModernMorphic class >> activateNotoFontsIfWanted [
+
+	^ self activateGoogleSansFontsIfWanted
 ]
 
 { #category : 'installing' }
@@ -50,7 +61,7 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 		(self isModernThemeClass: UITheme current class) ifFalse: [
 			previousThemeClass := UITheme current class ] ].
 	self subscribeToThemeChanges.
-	self activateNotoFontsIfWanted.
+	self activateGoogleSansFontsIfWanted.
 	self installOverridesIfPresent.
 	installed := true.
 	ModernCairoStamps flushCache.
@@ -63,6 +74,38 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 		refreshing := false ].
 	self refreshOpenWindowsThemeAlreadyAnnounced: true.
 	^ UITheme current
+]
+
+{ #category : 'refreshing' }
+ModernMorphic class >> applyStyledText: aText toSpecCodePresenter: aCodePresenter [
+	"RubAbstractTextArea>>#updateTextWith: and SpCodePresenter>>#text: skip updating when aText = existingText (Text>>#= compares strings only, ignoring runs/TextColor). When the underlying string matches, push the re-styled Text directly via setTextWith: while preserving scroll position and cursor/selection."
+
+	aCodePresenter ifNil: [ ^ self ].
+	aCodePresenter adapter ifNotNil: [ :ad |
+		ad widget ifNotNil: [ :rub |
+			(rub respondsTo: #textArea) ifTrue: [
+				rub textArea ifNotNil: [ :ta |
+					| vScroll sel |
+					ta text asString = aText asString ifFalse: [ ^ self ].
+					vScroll := [ rub scrollPane vScrollbarValue ]
+						           on: Error
+						           do: [ :e | nil ].
+					sel := [ aCodePresenter selectionInterval ]
+						       on: Error
+						       do: [ :e | nil ].
+					ta setTextWith: aText.
+					(sel notNil and: [
+						 sel first notNil and: [
+							 sel first >= 1 and: [
+								 sel first <= (aText size + 1) and: [ sel last <= aText size ] ] ] ])
+						ifTrue: [
+							[ aCodePresenter selectionInterval: sel ]
+								on: Error
+								do: [ :e |  ] ].
+					vScroll ifNotNil: [
+						[ rub scrollPane vScrollbarValue: vScroll ]
+							on: Error
+							do: [ :e |  ] ] ] ] ] ]
 ]
 
 { #category : 'private' }
@@ -162,7 +205,7 @@ ModernMorphic class >> install [
 
 { #category : 'installing' }
 ModernMorphic class >> installDark [
-	"Install Modern Dark theme, Google Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
+	"Install Modern Dark theme, Google Sans fonts (when available), and SHA-256 guarded HiDPI overrides"
 
 	<script>
 	^ self activateThemeClass: ModernDarkTheme
@@ -170,7 +213,7 @@ ModernMorphic class >> installDark [
 
 { #category : 'installing' }
 ModernMorphic class >> installLight [
-	"Install Modern Light theme, Google Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
+	"Install Modern Light theme, Google Sans fonts (when available), and SHA-256 guarded HiDPI overrides"
 
 	<script>
 	^ self activateThemeClass: ModernLightTheme
@@ -216,7 +259,7 @@ ModernMorphic class >> isModernThemeClass: aClass [
 
 { #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
-	"Keep overrides, Google Noto fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
+	"Keep overrides, Google Sans fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
 	refreshing == true ifTrue: [ ^ self ].
 	ModernCairoStamps flushCache.
@@ -224,7 +267,7 @@ ModernMorphic class >> onThemeChanged: anAnnouncement [
 	(self isModernThemeClass: UITheme current class)
 		ifTrue: [
 			installed == true ifFalse: [
-				self activateNotoFontsIfWanted.
+				self activateGoogleSansFontsIfWanted.
 				self installOverridesIfPresent.
 				installed := true ].
 			self refreshOpenWindowsThemeAlreadyAnnounced: true ]
@@ -256,10 +299,7 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 	tabGroupClass := classMap at: 5.
 	(rubAreaClass notNil and: [ (morph isKindOf: rubAreaClass) and: [ morph class ~~ rubAreaClass ] ])
 		ifTrue: [
-			morph textColor: theme textColor.
-			(morph respondsTo: #decoratorNamed:) ifTrue: [
-				(morph decoratorNamed: #shoutStyler) ifNotNil: [ :styler |
-					styler refreshStyling ] ].
+			self refreshTextAreaColor: morph forTheme: theme.
 			^ morph changed ].
 	clsName = #RubPrimarySelectionMorph ifTrue: [
 		morph color: theme selectionColor.
@@ -274,7 +314,7 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 			morph borderStyle: (theme textFieldNormalBorderStyleFor: morph).
 			morph textArea ifNotNil: [ :ta |
 				ta color: Color transparent.
-				ta textColor: theme textColor ].
+				self refreshTextAreaColor: ta forTheme: theme ].
 			^ morph changed ].
 	(rubScrolledClass notNil and: [ morph isKindOf: rubScrolledClass ])
 		ifTrue: [
@@ -321,6 +361,9 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 					(ModernIconScaleRegistry fullFormSetForForm: fs forms first) ifNotNil: [ :full |
 						morph formSet: full ] ] ] ].
 		^ morph changed ].
+	clsName = #ModernFocusIndicatorMorph ifTrue: [
+		morph refreshForTarget: morph owner inTheme: theme.
+		^ morph changed ].
 	clsName = #TabMorph ifTrue: [
 		morph allMorphsDo: [ :m |
 			(m isKindOf: StringMorph) ifTrue: [ m color: theme textColor ] ].
@@ -335,7 +378,7 @@ ModernMorphic class >> refreshOpenWindows [
 
 { #category : 'refreshing' }
 ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNotified [
-	"Invalidate Shout caches, stamp caches, and cached widget colors across the World and all SystemWindows in a single Morphic tree pass"
+	"Invalidate Shout caches, stamp caches, and cached widget colors across the World and all SystemWindows in a single Morphic tree pass, then refresh Tree-sitter stylers"
 
 	| theme world roots seen classMap |
 	refreshing == true ifTrue: [ ^ self ].
@@ -345,7 +388,6 @@ ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNoti
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
 	self refreshShoutForTheme: theme.
-	self refreshTreeSitterStylersIfPresent.
 	classMap := {
 		            (Smalltalk globals at: #RubAbstractTextArea ifAbsent: [ nil ]).
 		            (Smalltalk globals at: #RubTextFieldMorph ifAbsent: [ nil ]).
@@ -383,6 +425,7 @@ ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNoti
 			[ self refreshLiveMorph: m forTheme: theme classes: classMap ]
 				on: Error
 				do: [ :e |  ] ] ].
+	self refreshTreeSitterStylersIfPresent.
 	world ifNotNil: [
 		[
 		world color: theme desktopColor.
@@ -423,6 +466,44 @@ ModernMorphic class >> refreshShoutForTheme: theme [
 ]
 
 { #category : 'refreshing' }
+ModernMorphic class >> refreshTextAreaColor: morph forTheme: theme [
+	"Update default textColor on a RubAbstractTextArea without wiping out custom syntax, diff, or rich-text TextColor runs when no Shout styler is attached"
+
+	| shoutStyler oldColor newColor txt runs hasCustomColors replacementAttr newValues |
+	shoutStyler := (morph respondsTo: #decoratorNamed:)
+		               ifTrue: [ morph decoratorNamed: #shoutStyler ]
+		               ifFalse: [ nil ].
+	newColor := theme textColor.
+	shoutStyler ifNotNil: [
+		morph textColor: newColor.
+		shoutStyler refreshStyling.
+		^ self ].
+	oldColor := morph textColor.
+	txt := morph text.
+	runs := txt ifNotNil: [ txt runs ].
+	hasCustomColors := runs notNil and: [
+		                   runs values anySatisfy: [ :attrs |
+			                   attrs anySatisfy: [ :attr |
+				                   (attr isKindOf: TextColor) and: [ attr color ~= oldColor ] ] ] ].
+	hasCustomColors ifFalse: [
+		morph textColor: newColor.
+		^ self ].
+	morph instVarNamed: #textColor put: newColor.
+	replacementAttr := TextColor color: newColor.
+	newValues := runs values collect: [ :attrs |
+		             (attrs anySatisfy: [ :attr |
+			              (attr isKindOf: TextColor) and: [ attr color = oldColor ] ])
+			             ifTrue: [
+				             attrs collect: [ :attr |
+					             ((attr isKindOf: TextColor) and: [ attr color = oldColor ])
+						             ifTrue: [ replacementAttr ]
+						             ifFalse: [ attr ] ] ]
+			             ifFalse: [ attrs ] ].
+	txt setString: txt string setRuns: (RunArray runs: runs runs copy values: newValues).
+	(txt runs respondsTo: #coalesce) ifTrue: [ txt runs coalesce ]
+]
+
+{ #category : 'refreshing' }
 ModernMorphic class >> refreshTreeSitterStylersIfPresent [
 
 	(Smalltalk globals at: #TSHighlightStyler ifAbsent: [ nil ]) ifNotNil: [ :tsStylerClass |
@@ -432,17 +513,64 @@ ModernMorphic class >> refreshTreeSitterStylersIfPresent [
 			              do: [ :e | nil ].
 		newPalette ifNotNil: [
 			tsStylerClass allInstancesDo: [ :styler |
-				[ styler instVarNamed: #palette put: newPalette ]
+				[
+				(styler respondsTo: #palette:)
+					ifTrue: [ styler palette: newPalette ]
+					ifFalse: [ styler instVarNamed: #palette put: newPalette ] ]
 					on: Error
 					do: [ :e |  ] ] ] ].
 	(Smalltalk globals at: #TSPlaygroundPresenter ifAbsent: [ nil ]) ifNotNil: [ :pgClass |
 		pgClass allInstancesDo: [ :pg |
-			[ pg reparseAll ]
+			[
+			| check editor styled |
+			pg reparseAll.
+			check := [ pg instVarNamed: #tsHighlightCheck ]
+				         on: Error
+				         do: [ :e | nil ].
+			editor := [ pg instVarNamed: #sourceEditor ]
+				          on: Error
+				          do: [ :e | nil ].
+			(editor notNil and: [
+				 (check isNil or: [ check state == true ]) and: [
+					 pg styler notNil and: [ pg styler isOpen ] ] ]) ifTrue: [
+				styled := pg styler styleTextFor: pg normalizedSourceCode.
+				self applyStyledText: styled toSpecCodePresenter: editor ] ]
+				on: Error
+				do: [ :e |  ] ] ].
+	(Smalltalk globals at: #TSRewriteDiffPresenter ifAbsent: [ nil ]) ifNotNil: [ :diffClass |
+		diffClass allInstancesDo: [ :diff |
+			[
+			diff currentPreview ifNotNil: [ :preview |
+				| diffEd styledDiff |
+				diff showPreview: preview.
+				diffEd := [ diff instVarNamed: #diffEditor ]
+					          on: Error
+					          do: [ :e | nil ].
+				(diffEd notNil and: [ diff respondsTo: #styledDiffText: ]) ifTrue: [
+					styledDiff := diff styledDiffText: preview unifiedDiff.
+					self applyStyledText: styledDiff toSpecCodePresenter: diffEd ] ] ]
 				on: Error
 				do: [ :e |  ] ] ].
 	(Smalltalk globals at: #TSCodePreviewPresenter ifAbsent: [ nil ]) ifNotNil: [ :cpClass |
 		cpClass allInstancesDo: [ :cp |
-			[ (cp respondsTo: #refreshHighlighting) ifTrue: [ cp refreshHighlighting ] ]
+			[
+			(cp respondsTo: #refreshHighlighting)
+				ifTrue: [ cp refreshHighlighting ]
+				ifFalse: [
+					| target stylerClass codeEd |
+					target := [ cp currentTarget ]
+						          on: Error
+						          do: [ :e | nil ].
+					stylerClass := Smalltalk globals at: #TSHighlightStyler ifAbsent: [ nil ].
+					codeEd := [ cp instVarNamed: #codePresenter ]
+						          on: Error
+						          do: [ :e | nil ].
+					(target notNil and: [
+						 target isMethodTarget not and: [
+							 stylerClass notNil and: [ codeEd notNil ] ] ]) ifTrue: [
+						self
+							applyStyledText: (stylerClass style: cp currentSource language: target language)
+							toSpecCodePresenter: codeEd ] ] ]
 				on: Error
 				do: [ :e |  ] ] ]
 ]
@@ -500,12 +628,12 @@ ModernMorphic class >> setParent: aSymbol onSetting: aSetting [
 ModernMorphic class >> settingsOn: aBuilder [
 
 	<systemsettings>
-	| group notoSetting cairoSetting |
+	| group fontSetting cairoSetting |
 	group := aBuilder group: #modernMorphic.
 	self setParent: #appearance onSetting: group.
 	group
 		label: 'Modern Morphic';
-		description: 'Modern Daylight / Dark themes, Google Noto fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
+		description: 'Modern Daylight / Dark themes, Google Sans fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
 		with: [
 			(aBuilder pickOne: #currentMode)
 				target: self;
@@ -515,12 +643,12 @@ ModernMorphic class >> settingsOn: aBuilder [
 						('Modern Dark' -> #dark).
 						('Stock Pharo' -> #stock) };
 				description: 'Switch between Modern Light, Modern Dark, and stock Pharo theme with live open-window refresh'.
-			notoSetting := aBuilder setting: #useNotoFonts.
-			notoSetting target: self.
-			self setDefault: true onSetting: notoSetting.
-			notoSetting
-				label: 'Use Google Noto fonts (Noto Sans & Noto Sans Mono)';
-				description: 'Activate embedded Google Noto UI and monospaced code fonts from fonts.st when installing Modern Morphic'.
+			fontSetting := aBuilder setting: #useGoogleSansFonts.
+			fontSetting target: self.
+			self setDefault: true onSetting: fontSetting.
+			fontSetting
+				label: 'Use Google Sans fonts (Google Sans & Google Sans Code)';
+				description: 'Activate embedded Google Sans UI and Google Sans Code monospaced fonts from fonts.st when installing Modern Morphic'.
 			cairoSetting := aBuilder setting: #useCairoStamps.
 			cairoSetting target: self.
 			self setDefault: true onSetting: cairoSetting.
@@ -620,20 +748,32 @@ ModernMorphic class >> useCairoStamps: aBoolean [
 ]
 
 { #category : 'settings' }
+ModernMorphic class >> useGoogleSansFonts [
+
+	^ useGoogleSansFonts ifNil: [ useGoogleSansFonts := true ]
+]
+
+{ #category : 'settings' }
+ModernMorphic class >> useGoogleSansFonts: aBoolean [
+
+	useGoogleSansFonts := aBoolean.
+	self isInstalled ifFalse: [ ^ self ].
+	aBoolean
+		ifTrue: [ self activateGoogleSansFontsIfWanted ]
+		ifFalse: [ self restorePreviousFonts ].
+	self refreshOpenWindows
+]
+
+{ #category : 'settings' }
 ModernMorphic class >> useNotoFonts [
 
-	^ useNotoFonts ifNil: [ useNotoFonts := true ]
+	^ self useGoogleSansFonts
 ]
 
 { #category : 'settings' }
 ModernMorphic class >> useNotoFonts: aBoolean [
 
-	useNotoFonts := aBoolean.
-	self isInstalled ifFalse: [ ^ self ].
-	aBoolean
-		ifTrue: [ self activateNotoFontsIfWanted ]
-		ifFalse: [ self restorePreviousFonts ].
-	self refreshOpenWindows
+	^ self useGoogleSansFonts: aBoolean
 ]
 
 { #category : 'verifying' }
