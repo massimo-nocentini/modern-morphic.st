@@ -1,0 +1,290 @@
+"
+I hold the shared widget chrome and rendering hooks used by both `ModernLightTheme` and `ModernDarkTheme` so that each theme subclasses `PharoLightTheme` / `PharoDarkTheme` cleanly with zero duplicated rendering logic.
+"
+Class {
+	#name : 'ModernThemeChrome',
+	#superclass : 'Object',
+	#category : 'ModernMorphic-Core',
+	#package : 'ModernMorphic-Core'
+}
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> buttonMouseOverFillStyleFor: aButton in: aTheme [
+
+	| noBorder |
+	noBorder := aButton valueOfProperty: #noBorder ifAbsent: [ false ].
+	^ ModernRoundedFillStyle
+		  buttonFill: aTheme mouseOverColor
+		  border: (noBorder
+				   ifTrue: [ Color transparent ]
+				   ifFalse: [ aTheme borderColor ])
+		  width: (noBorder ifTrue: [ 0 ] ifFalse: [ 1 ])
+		  radius: 4
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> buttonNormalFillStyleFor: aButton in: aTheme [
+
+	((aButton valueOfProperty: #noFill ifAbsent: [ false ]) or: [
+		 aButton valueOfProperty: #noBorder ifAbsent: [ false ] ]) ifTrue: [
+		^ SolidFillStyle color: Color transparent ].
+	^ ModernRoundedFillStyle
+		  buttonFill: aTheme buttonColor
+		  border: aTheme borderColor
+		  width: 1
+		  radius: 4
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> buttonSelectedFillStyleFor: aButton in: aTheme [
+
+	^ ModernRoundedFillStyle
+		  buttonFill: aTheme lightSelectionColor
+		  border: aTheme baseSelectionColor
+		  width: 1
+		  radius: 4
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> configureWindowBorderFor: aWindow in: aTheme [
+
+	aWindow roundedCorners: #( 1 2 3 4 ).
+	aWindow borderStyle: (SimpleBorderStyle new
+			 color: aTheme borderColor;
+			 width: ((1 * aTheme displayScaleFactor) rounded max: 1);
+			 yourself)
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> configureWindowDropShadowFor: aWindow in: aTheme [
+
+	aWindow hasDropShadow: aWindow isEmbedded not
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> controlButtonMouseOverFillStyleFor: aButton in: aTheme [
+
+	^ ModernRoundedFillStyle
+		  buttonFill: aTheme mouseOverColor
+		  border: Color transparent
+		  width: 0
+		  radius: 3
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> controlButtonNormalFillStyleFor: aButton in: aTheme [
+
+	^ SolidFillStyle color: Color transparent
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> controlButtonPressedFillStyleFor: aButton in: aTheme [
+
+	^ ModernRoundedFillStyle
+		  buttonFill: aTheme lightSelectionColor
+		  border: Color transparent
+		  width: 0
+		  radius: 3
+]
+
+{ #category : 'droplists' }
+ModernThemeChrome class >> dropListButtonLabelFor: aDropList in: aTheme [
+
+	| arrowColor arrowSize |
+	arrowColor := aTheme isDarkTheme
+		              ifTrue: [ Color fromHexString: '9AA5CE' ]
+		              ifFalse: [ Color fromHexString: '57606A' ].
+	arrowSize := (aDropList buttonWidth - (5 * aTheme displayScaleFactor)) rounded max: 8.
+	^ AlphaImageMorph new
+		  formSet: (ScrollBarMorph
+				   arrowOfDirection: #bottom
+				   size: arrowSize
+				   color: arrowColor);
+		  enabled: aDropList enabled
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> drawWindowDiffuseDropShadowFor: aSystemWindow on: aCanvas in: aTheme [
+
+	ModernCairoStamps
+		drawWindowShadowFor: aSystemWindow
+		spread: 9
+		offsetY: 3
+		radius: 6
+		maxAlpha: (aTheme isDarkTheme
+				 ifTrue: [ 0.42 ]
+				 ifFalse: [ 0.16 ])
+		on: aCanvas
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> drawWindowInactiveDropShadowFor: aSystemWindow on: aCanvas in: aTheme [
+
+	ModernCairoStamps
+		drawWindowShadowFor: aSystemWindow
+		spread: 6
+		offsetY: 2
+		radius: 6
+		maxAlpha: (aTheme isDarkTheme
+				 ifTrue: [ 0.24 ]
+				 ifFalse: [ 0.09 ])
+		on: aCanvas
+]
+
+{ #category : 'borders' }
+ModernThemeChrome class >> hairlineBorderFor: aTheme [
+
+	^ SimpleBorderStyle new
+		  width: ((1 * aTheme displayScaleFactor) rounded max: 1);
+		  baseColor: aTheme borderColor;
+		  yourself
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> modernShadowMarginFor: aWindow in: aTheme [
+	"Enclosing integer physical margin matching active window shadow (spread 9, offsetY 3, pad = spread + |offsetY| + 2 = 14)"
+
+	| s |
+	s := aTheme displayScaleFactor.
+	^ Margin
+		  left: (14 * s) ceiling
+		  top: (11 * s) ceiling
+		  right: (14 * s) ceiling
+		  bottom: (17 * s) ceiling
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> newScrollBarDownButtonFor: aScrollbar in: aTheme [
+
+	^ ModernScrollBarHiddenButtonMorph newBounds:
+		  (aTheme scrollBarDownButtonBoundsFor: aScrollbar)
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> newScrollBarUpButtonFor: aScrollbar in: aTheme [
+
+	^ ModernScrollBarHiddenButtonMorph newBounds:
+		  (aTheme scrollBarUpButtonBoundsFor: aScrollbar)
+]
+
+{ #category : 'borders' }
+ModernThemeChrome class >> noBorder [
+
+	^ SimpleBorderStyle new
+		  width: 0;
+		  baseColor: Color transparent;
+		  yourself
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> scrollbarMouseOverBarThumbFillStyleIn: aTheme [
+
+	| color |
+	color := aTheme isDarkTheme
+		         ifTrue: [ (Color fromHexString: '787C99') alpha: 0.85 ]
+		         ifFalse: [ (Color fromHexString: '656D76') alpha: 0.72 ].
+	^ ModernRoundedFillStyle pillColor: color inset: 1
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> scrollbarMouseOverThumbFillStyleIn: aTheme [
+
+	| color |
+	color := aTheme isDarkTheme
+		         ifTrue: [ Color fromHexString: '7AA2F7' ]
+		         ifFalse: [ Color fromHexString: '57606A' ].
+	^ ModernRoundedFillStyle pillColor: color inset: 1
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> scrollbarNormalThumbFillStyleIn: aTheme [
+
+	| color |
+	color := aTheme isDarkTheme
+		         ifTrue: [ (Color fromHexString: '565F89') alpha: 0.72 ]
+		         ifFalse: [ (Color fromHexString: '8C959F') alpha: 0.55 ].
+	^ ModernRoundedFillStyle pillColor: color inset: 1
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> scrollbarPressedThumbFillStyleIn: aTheme [
+
+	^ ModernRoundedFillStyle pillColor: aTheme baseSelectionColor inset: 1
+]
+
+{ #category : 'scrollbars' }
+ModernThemeChrome class >> scrollbarThicknessIn: aTheme [
+
+	^ (8 * aTheme displayScaleFactor) rounded max: 6
+]
+
+{ #category : 'tabs' }
+ModernThemeChrome class >> tabLabelSelectedBorderStyleIn: aTheme [
+	"ModernTabPanelBorderStyle draws the single 2 px active-tab accent inside contentMorph so the label itself stays borderless without doubling to 4 px"
+
+	^ self noBorder
+]
+
+{ #category : 'tabs' }
+ModernThemeChrome class >> tabPanelBorderStyleFor: aTabGroup in: aTheme [
+
+	^ ModernTabPanelBorderStyle new
+		  width: ((1 * aTheme displayScaleFactor) rounded max: 1);
+		  baseColor: aTheme borderColor;
+		  color: aTheme borderColor;
+		  accentColor: aTheme baseSelectionColor;
+		  tabSelector: aTabGroup tabSelectorMorph;
+		  yourself
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemMouseOverBorderStyleIn: aTheme [
+
+	^ BottomBorderStyle new
+		  color: (aTheme baseSelectionColor alpha: 0.65);
+		  width: ((2 * aTheme displayScaleFactor) rounded max: 2);
+		  yourself
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemMouseOverFillStyleIn: aTheme [
+
+	^ SolidFillStyle color: aTheme mouseOverColor
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemNormalBorderStyleIn: aTheme [
+
+	^ ModernThemeChrome noBorder
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemSelectedBorderStyleIn: aTheme [
+
+	^ BottomBorderStyle new
+		  color: aTheme baseSelectionColor;
+		  width: ((2 * aTheme displayScaleFactor) rounded max: 2);
+		  yourself
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemSelectedFillStyleIn: aTheme [
+
+	^ SolidFillStyle color: aTheme backgroundColor
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> windowDiffuseDropShadowOffsetRectangleIn: aTheme [
+
+	| s |
+	s := aTheme displayScaleFactor.
+	^ ((14 * s) ceiling @ (11 * s) ceiling) corner: ((14 * s) ceiling @ (17 * s) ceiling)
+]
+
+{ #category : 'windows' }
+ModernThemeChrome class >> windowInactiveDropShadowOffsetRectangleIn: aTheme [
+
+	| s |
+	s := aTheme displayScaleFactor.
+	^ ((10 * s) ceiling @ (8 * s) ceiling) corner: ((10 * s) ceiling @ (12 * s) ceiling)
+]
