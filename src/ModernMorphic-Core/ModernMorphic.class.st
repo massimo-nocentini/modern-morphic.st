@@ -2,8 +2,8 @@
 I am the facade of `modern-morphic.st`:
 
 ```smalltalk
-ModernMorphic installLight.   ""Activate ModernLightTheme, MaterialSymbolsThemeIcons, Google Sans fonts & SHA-256 guarded HiDPI overrides""
-ModernMorphic installDark.    ""Activate ModernDarkTheme, MaterialSymbolsThemeIcons, Google Sans fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic installLight.   ""Activate ModernLightTheme, MaterialSymbolsThemeIcons, Noto fonts & SHA-256 guarded HiDPI overrides""
+ModernMorphic installDark.    ""Activate ModernDarkTheme, MaterialSymbolsThemeIcons, Noto fonts & SHA-256 guarded HiDPI overrides""
 ModernMorphic toggleTheme.    ""Switch Light <-> Dark and refresh all open windows and icons live""
 ModernMorphic uninstall.      ""Restore prior theme, prior icons, prior StandardFonts, and exact stock methods""
 ModernMorphic verify.         ""Answer Array of consistency problem strings (empty when healthy)""
@@ -21,7 +21,7 @@ Class {
 		'previousFontsInUse',
 		'previousIconPack',
 		'installedMaterialIcons',
-		'useGoogleSansFonts',
+		'useNotoFonts',
 		'useMaterialIcons',
 		'useCairoStamps',
 		'iconFormKeyMap',
@@ -35,21 +35,7 @@ Class {
 { #category : 'private' }
 ModernMorphic class >> activateGoogleSansFontsIfWanted [
 
-	| fontSet sets |
-	self useGoogleSansFonts ifFalse: [ ^ self ].
-	fontSet := Smalltalk globals
-		           at: #GoogleSans
-		           ifAbsent: [
-			           Smalltalk globals
-				           at: #GoogleSansFonts
-				           ifAbsent: [ Smalltalk globals at: #NotoSansFonts ifAbsent: [ ^ self ] ] ].
-	fontSet isFreeTypeAvailable ifFalse: [ ^ self ].
-	sets := Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ].
-	(previousFonts isNil or: [ (installed == true) not and: [ fontSet isDefault not ] ])
-		ifTrue: [
-			previousFonts := self captureStandardFonts.
-			previousFontsInUse := sets ifNotNil: [ :s | s inUse ] ].
-	fontSet isDefault ifFalse: [ fontSet useAsDefault ]
+	^ self activateNotoFontsIfWanted
 ]
 
 { #category : 'private' }
@@ -101,7 +87,21 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 { #category : 'private' }
 ModernMorphic class >> activateNotoFontsIfWanted [
 
-	^ self activateGoogleSansFontsIfWanted
+	| fontSet sets |
+	self useNotoFonts ifFalse: [ ^ self ].
+	fontSet := Smalltalk globals
+		           at: #NotoSansFonts
+		           ifAbsent: [
+			           Smalltalk globals
+				           at: #GoogleSans
+				           ifAbsent: [ Smalltalk globals at: #GoogleSansFonts ifAbsent: [ ^ self ] ] ].
+	fontSet isFreeTypeAvailable ifFalse: [ ^ self ].
+	sets := Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ].
+	(previousFonts isNil or: [ (installed == true) not and: [ fontSet isDefault not ] ])
+		ifTrue: [
+			previousFonts := self captureStandardFonts.
+			previousFontsInUse := sets ifNotNil: [ :s | s inUse ] ].
+	fontSet isDefault ifFalse: [ fontSet useAsDefault ]
 ]
 
 { #category : 'installing' }
@@ -114,7 +114,7 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 			previousThemeClass := UITheme current class ] ].
 	self recordCurrentIconFormKeys.
 	self subscribeToThemeChanges.
-	self activateGoogleSansFontsIfWanted.
+	self activateNotoFontsIfWanted.
 	self installOverridesIfPresent.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
@@ -272,7 +272,7 @@ ModernMorphic class >> install [
 
 { #category : 'installing' }
 ModernMorphic class >> installDark [
-	"Install Modern Dark theme, Google Sans fonts (when available), and SHA-256 guarded HiDPI overrides"
+	"Install Modern Dark theme, Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
 
 	<script>
 	^ self activateThemeClass: ModernDarkTheme
@@ -280,7 +280,7 @@ ModernMorphic class >> installDark [
 
 { #category : 'installing' }
 ModernMorphic class >> installLight [
-	"Install Modern Light theme, Google Sans fonts (when available), and SHA-256 guarded HiDPI overrides"
+	"Install Modern Light theme, Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
 
 	<script>
 	^ self activateThemeClass: ModernLightTheme
@@ -334,7 +334,7 @@ ModernMorphic class >> materialIconsColorForTheme: aTheme [
 
 { #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
-	"Keep overrides, MaterialSymbolsThemeIcons, Google Sans fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
+	"Keep overrides, MaterialSymbolsThemeIcons, Noto fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
 	refreshing == true ifTrue: [ ^ self ].
 	ModernCairoStamps flushCache.
@@ -342,7 +342,7 @@ ModernMorphic class >> onThemeChanged: anAnnouncement [
 	(self isModernThemeClass: UITheme current class)
 		ifTrue: [
 			installed == true ifFalse: [
-				self activateGoogleSansFontsIfWanted.
+				self activateNotoFontsIfWanted.
 				self installOverridesIfPresent ].
 			self activateMaterialIconsIfWanted.
 			installed := true.
@@ -851,7 +851,7 @@ ModernMorphic class >> settingsOn: aBuilder [
 	self setParent: #appearance onSetting: group.
 	group
 		label: 'Modern Morphic';
-		description: 'Modern Daylight / Dark themes, Material Symbols Rounded icons, Google Sans fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
+		description: 'Modern Daylight / Dark themes, Material Symbols Rounded icons, Noto fonts, Athens-Cairo FFI 9-slice stamps, and SHA-256 guarded HiDPI overrides';
 		with: [
 			(aBuilder pickOne: #currentMode)
 				target: self;
@@ -867,12 +867,12 @@ ModernMorphic class >> settingsOn: aBuilder [
 			iconsSetting
 				label: 'Use Material Symbols Rounded icons (MaterialSymbolsThemeIcons)';
 				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st (Color gray in Modern Light, #C0CAF5 in Modern Dark)'.
-			fontSetting := aBuilder setting: #useGoogleSansFonts.
+			fontSetting := aBuilder setting: #useNotoFonts.
 			fontSetting target: self.
 			self setDefault: true onSetting: fontSetting.
 			fontSetting
-				label: 'Use Google Sans fonts (Google Sans & Google Sans Code)';
-				description: 'Activate embedded Google Sans UI and Google Sans Code monospaced fonts from fonts.st when installing Modern Morphic'.
+				label: 'Use Noto fonts (Noto Sans & Noto Sans Mono)';
+				description: 'Activate embedded Noto Sans UI and Noto Sans Mono code fonts from fonts.st when installing Modern Morphic'.
 			cairoSetting := aBuilder setting: #useCairoStamps.
 			cairoSetting target: self.
 			self setDefault: true onSetting: cairoSetting.
@@ -981,18 +981,13 @@ ModernMorphic class >> useCairoStamps: aBoolean [
 { #category : 'settings' }
 ModernMorphic class >> useGoogleSansFonts [
 
-	^ useGoogleSansFonts ifNil: [ useGoogleSansFonts := true ]
+	^ self useNotoFonts
 ]
 
 { #category : 'settings' }
 ModernMorphic class >> useGoogleSansFonts: aBoolean [
 
-	useGoogleSansFonts := aBoolean.
-	self isInstalled ifFalse: [ ^ self ].
-	aBoolean
-		ifTrue: [ self activateGoogleSansFontsIfWanted ]
-		ifFalse: [ self restorePreviousFonts ].
-	self refreshOpenWindows
+	^ self useNotoFonts: aBoolean
 ]
 
 { #category : 'settings' }
@@ -1016,13 +1011,18 @@ ModernMorphic class >> useMaterialIcons: aBoolean [
 { #category : 'settings' }
 ModernMorphic class >> useNotoFonts [
 
-	^ self useGoogleSansFonts
+	^ useNotoFonts ifNil: [ useNotoFonts := true ]
 ]
 
 { #category : 'settings' }
 ModernMorphic class >> useNotoFonts: aBoolean [
 
-	^ self useGoogleSansFonts: aBoolean
+	useNotoFonts := aBoolean.
+	self isInstalled ifFalse: [ ^ self ].
+	aBoolean
+		ifTrue: [ self activateNotoFontsIfWanted ]
+		ifFalse: [ self restorePreviousFonts ].
+	self refreshOpenWindows
 ]
 
 { #category : 'verifying' }

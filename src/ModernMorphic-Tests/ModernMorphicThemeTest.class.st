@@ -1,5 +1,5 @@
 "
-I verify `ModernMorphic`, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, Shout syntax style tables, WCAG contrast ratios, quiet 8 px pill scrollbars, `ModernTabPanelBorderStyle`, Google Sans font activation/restoration, Pharo `<systemsettings>`, rich-text & Tree-sitter color preservation, and live open-window theme refresh.
+I verify `ModernMorphic`, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, Shout syntax style tables, WCAG contrast ratios, quiet 8 px pill scrollbars, `ModernTabPanelBorderStyle`, Noto font activation/restoration, Pharo `<systemsettings>`, rich-text & Tree-sitter color preservation, and live open-window theme refresh.
 
 I save and restore the active `UITheme`, `StandardFonts`, and `ModernMorphic` state around every test so running me in `smoke.st` leaves the image untouched.
 "
@@ -17,7 +17,7 @@ Class {
 		'savedInstalledMaterialIcons',
 		'savedThemeIconsCurrent',
 		'savedMaterialLastFallback',
-		'savedUseGoogleSans',
+		'savedUseNoto',
 		'savedUseMaterialIcons',
 		'savedUseCairo',
 		'savedFonts',
@@ -64,7 +64,7 @@ ModernMorphicThemeTest >> setUp [
 				                          ifFalse: [ nil ] ].
 	savedMaterialLastFallback := (Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ])
 		                             ifNotNil: [ :cls | cls instVarNamed: #lastFallback ].
-	savedUseGoogleSans := ModernMorphic useGoogleSansFonts.
+	savedUseNoto := ModernMorphic useNotoFonts.
 	savedUseMaterialIcons := ModernMorphic useMaterialIcons.
 	savedUseCairo := ModernMorphic useCairoStamps.
 	"Keep non-icon widget unit tests fast by skipping 1,125-PNG MaterialSymbols rebuilds unless the test explicitly enables useMaterialIcons"
@@ -82,7 +82,7 @@ ModernMorphicThemeTest >> setUp [
 ModernMorphicThemeTest >> tearDown [
 
 	| abstractMaterialClass |
-	ModernMorphic instVarNamed: #useGoogleSansFonts put: savedUseGoogleSans.
+	ModernMorphic instVarNamed: #useNotoFonts put: savedUseNoto.
 	ModernMorphic instVarNamed: #useMaterialIcons put: false.
 	ModernMorphic instVarNamed: #useCairoStamps put: savedUseCairo.
 	savedWasInstalled == true
@@ -262,23 +262,21 @@ ModernMorphicThemeTest >> testEditorBlinkingCursorVisibleOverSelectionBar [
 ]
 
 { #category : 'tests' }
-ModernMorphicThemeTest >> testGoogleSansFontsActivatedAndRestoredOnUninstall [
+ModernMorphicThemeTest >> testNotoFontsActivatedAndRestoredOnUninstall [
 
-	| googleSans |
-	googleSans := Smalltalk globals
-		              at: #GoogleSans
-		              ifAbsent: [ Smalltalk globals at: #GoogleSansFonts ifAbsent: [ nil ] ].
-	(googleSans isNil or: [ googleSans isFreeTypeAvailable not ]) ifTrue: [
-		^ self skip: 'GoogleSans or FreeType unavailable' ].
+	| noto |
+	noto := Smalltalk globals at: #NotoSansFonts ifAbsent: [ nil ].
+	(noto isNil or: [ noto isFreeTypeAvailable not ]) ifTrue: [
+		^ self skip: 'NotoSansFonts or FreeType unavailable' ].
 	ModernMorphic uninstall.
 	FontsFamilySet restorePharoDefaults.
 	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
-	ModernMorphic useGoogleSansFonts: true.
-	self assert: ModernMorphic useNotoFonts.
+	ModernMorphic useNotoFonts: true.
+	self assert: ModernMorphic useGoogleSansFonts.
 	ModernMorphic installLight.
-	self assert: googleSans isDefault.
-	self assert: StandardFonts defaultFont familyName equals: 'Google Sans'.
-	self assert: StandardFonts codeFont familyName equals: 'Google Sans Code'.
+	self assert: noto isDefault.
+	self assert: StandardFonts defaultFont familyName equals: 'Noto Sans'.
+	self assert: StandardFonts codeFont familyName equals: 'Noto Sans Mono'.
 	ModernMorphic uninstall.
 	self assert: StandardFonts defaultFont familyName equals: 'Source Sans Pro'.
 	self assert: StandardFonts codeFont familyName equals: 'Source Code Pro'
