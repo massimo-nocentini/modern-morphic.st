@@ -14,6 +14,10 @@ Class {
 { #category : 'private' }
 ModernCornerRounder class >> blendCornerUnder: underForm over: overForm outerAlphas: outerAlphas borderAlphas: borderAlphas borderColor: borderColor size: m [
 
+	<llvmAot>
+	<llvmAotType: #outerAlphas as: #ByteArray>
+	<llvmAotType: #m as: #SmallInteger>
+	<llvmAotUnroll: 4>
 	| out underBits overBits outBits br bg bb ba hasBorder |
 	out := Form extent: m @ m depth: 32.
 	underBits := underForm bits.

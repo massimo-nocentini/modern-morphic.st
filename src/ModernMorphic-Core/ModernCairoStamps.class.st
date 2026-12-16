@@ -757,6 +757,11 @@ ModernCairoStamps class >> physicalCanvasOrNilFor: aCanvas [
 ModernCairoStamps class >> premultipliedWordAlpha: a red: r green: g blue: b [
 	"Build a premultiplied ARGB32 32-bit word from straight 0..255 components"
 
+	<llvmAot>
+	<llvmAotType: #a as: #SmallInteger>
+	<llvmAotType: #r as: #SmallInteger>
+	<llvmAotType: #g as: #SmallInteger>
+	<llvmAotType: #b as: #SmallInteger>
 	| pr pg pb |
 	a <= 0 ifTrue: [ ^ 0 ].
 	a >= 255 ifTrue: [
@@ -824,6 +829,11 @@ ModernCairoStamps class >> renderCornerCoverageCairoSize: m cornerIndex: cornerI
 ModernCairoStamps class >> renderCornerCoverageFallbackSize: m cornerIndex: cornerIndex borderWidth: bw [
 	"Pure-Smalltalk 4x4 supersampled SDF corner coverage fallback when Cairo FFI is unavailable"
 
+	<llvmAot>
+	<llvmAotType: #m as: #SmallInteger>
+	<llvmAotType: #cornerIndex as: #SmallInteger>
+	<llvmAotType: #bw as: #SmallInteger>
+	<llvmAotUnroll: 4>
 	| cx cy outerAlphas borderAlphas rOuter rInner |
 	cx := (cornerIndex = 1 or: [ cornerIndex = 2 ])
 		      ifTrue: [ m asFloat ]
@@ -1237,6 +1247,13 @@ ModernCairoStamps class >> renderWindowControlKind: kind state: state size: px i
 { #category : 'private - window controls' }
 ModernCairoStamps class >> segmentDistanceX: px y: py x1: x1 y1: y1 x2: x2 y2: y2 [
 
+	<llvmAot>
+	<llvmAotType: #px as: #SmallFloat64>
+	<llvmAotType: #py as: #SmallFloat64>
+	<llvmAotType: #x1 as: #SmallFloat64>
+	<llvmAotType: #y1 as: #SmallFloat64>
+	<llvmAotType: #x2 as: #SmallFloat64>
+	<llvmAotType: #y2 as: #SmallFloat64>
 	| vx vy wx wy lenSq t projX projY |
 	vx := x2 - x1.
 	vy := y2 - y1.
@@ -1288,6 +1305,8 @@ ModernCairoStamps class >> unload [
 ModernCairoStamps class >> unpremultiplyForm: aPremultipliedForm [
 	"Convert a premultiplied ARGB32 Form in place (on a fresh copy) to straight-alpha ARGB32 for generic Morphic Rule 24 callers"
 
+	<llvmAot>
+	<llvmAotUnroll: 4>
 	| out srcBits dstBits half |
 	out := Form extent: aPremultipliedForm extent depth: 32.
 	srcBits := aPremultipliedForm bits.
