@@ -82,6 +82,10 @@ ModernCornerRounder class >> cornerRectFor: physBounds index: cornerIndex size: 
 { #category : 'accessing' }
 ModernCornerRounder class >> logicalCornerRadiusFor: aMorph [
 
+	| theme |
+	theme := aMorph theme.
+	(theme respondsTo: #windowCornerRadiusFor:) ifTrue: [
+		^ theme windowCornerRadiusFor: aMorph ].
 	aMorph isSystemWindow ifTrue: [ ^ 8 ].
 	^ 6
 ]

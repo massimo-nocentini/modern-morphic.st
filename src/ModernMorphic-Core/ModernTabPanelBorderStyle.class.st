@@ -8,7 +8,8 @@ Class {
 	#name : 'ModernTabPanelBorderStyle',
 	#superclass : 'TabPanelBorderStyle',
 	#instVars : [
-		'accentColor'
+		'accentColor',
+		'drawsAccentUnderline'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -26,9 +27,21 @@ ModernTabPanelBorderStyle >> accentColor: aColor [
 	accentColor := aColor
 ]
 
+{ #category : 'accessing' }
+ModernTabPanelBorderStyle >> drawsAccentUnderline [
+
+	^ drawsAccentUnderline ifNil: [ true ]
+]
+
+{ #category : 'accessing' }
+ModernTabPanelBorderStyle >> drawsAccentUnderline: aBoolean [
+
+	drawsAccentUnderline := aBoolean
+]
+
 { #category : 'drawing' }
 ModernTabPanelBorderStyle >> frameRectangle: aRectangle on: aCanvas [
-	"Draw both the 1 px top separator and the 2 px active-tab accent strictly inside aRectangle so repaints never leak outside contentMorph bounds"
+	"Draw the 1 px top separator and optional 2 px active-tab accent strictly inside aRectangle so repaints never leak outside contentMorph bounds"
 
 	| hairline accentHeight topLine tab left right |
 	(aRectangle width <= 0 or: [ aRectangle height <= 0 ]) ifTrue: [ ^ self ].
@@ -37,6 +50,7 @@ ModernTabPanelBorderStyle >> frameRectangle: aRectangle on: aCanvas [
 		              ifFalse: [ self width ]) rounded max: 1) min: aRectangle height.
 	topLine := aRectangle topLeft extent: aRectangle width @ hairline.
 	aCanvas fillRectangle: topLine color: (self color ifNil: [ UITheme current borderColor ]).
+	self drawsAccentUnderline ifFalse: [ ^ self ].
 	tab := self selectedTab.
 	tab ifNil: [ ^ self ].
 	accentHeight := ((2 * UITheme current displayScaleFactor) rounded max: 2) min: aRectangle height.

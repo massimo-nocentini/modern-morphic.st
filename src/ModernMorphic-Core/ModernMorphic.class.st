@@ -202,6 +202,7 @@ ModernMorphic class >> contrastRatioBetween: colorA and: colorB [
 { #category : 'accessing' }
 ModernMorphic class >> currentMode [
 
+	self isAdwaitaLight ifTrue: [ ^ #adwaitaLight ].
 	self isDark ifTrue: [ ^ #dark ].
 	self isLight ifTrue: [ ^ #light ].
 	^ #stock
@@ -210,6 +211,7 @@ ModernMorphic class >> currentMode [
 { #category : 'accessing' }
 ModernMorphic class >> currentMode: aSymbol [
 
+	aSymbol = #adwaitaLight ifTrue: [ ^ self installAdwaitaLight ].
 	aSymbol = #dark ifTrue: [ ^ self installDark ].
 	aSymbol = #light ifTrue: [ ^ self installLight ].
 	aSymbol = #stock ifTrue: [ ^ self uninstall ]
@@ -217,17 +219,35 @@ ModernMorphic class >> currentMode: aSymbol [
 
 { #category : 'drawing - tabs' }
 ModernMorphic class >> drawModernTabMorph: aTabMorph on: aCanvas [
-	"Flat axis-aligned replacement for Calypso's non-Spec2 TabMorph>>#drawOn: (zero diagonal polygon lines, zero ScalingCanvas 1x WarpBlt fallback)"
+	"Flat axis-aligned replacement for Calypso's non-Spec2 TabMorph>>#drawOn: (zero diagonal polygon lines, zero ScalingCanvas 1x WarpBlt fallback); draws Libadwaita rounded pill tabs when an Adwaita theme is active"
 
-	| rect theme isSelected fill border accent accentHeight sep |
+	| rect theme isSelected isAdwaita fill border accent accentHeight sep |
 	rect := aTabMorph bounds.
 	(rect width <= 0 or: [ rect height <= 0 ]) ifTrue: [ ^ self ].
 	theme := aTabMorph theme.
 	isSelected := [ aTabMorph selected ]
 		              on: Error
 		              do: [ :e | false ].
+	isAdwaita := (theme respondsTo: #isAdwaitaTheme) and: [ theme isAdwaitaTheme ].
 	border := theme borderColor.
 	sep := (1 * theme displayScaleFactor) rounded max: 1.
+	isAdwaita ifTrue: [
+		aCanvas fillRectangle: rect color: theme windowColor.
+		aCanvas
+			fillRectangle: (rect left @ (rect bottom - sep) corner: rect right @ rect bottom)
+			color: border.
+		isSelected ifTrue: [
+			| pillRect |
+			pillRect := rect insetBy: ((3 * theme displayScaleFactor) rounded max: 2) @ ((3 * theme displayScaleFactor) rounded max: 2).
+			(pillRect width > 4 and: [ pillRect height > 4 ]) ifTrue: [
+				ModernCairoStamps
+					drawRoundedBox: pillRect
+					radius: 6
+					fillColor: (Color fromHexString: 'E6E6E6')
+					borderColor: Color transparent
+					borderWidth: 0
+					on: aCanvas ] ].
+		^ self ].
 	isSelected
 		ifTrue: [
 			fill := theme backgroundColor.
@@ -271,6 +291,14 @@ ModernMorphic class >> install [
 ]
 
 { #category : 'installing' }
+ModernMorphic class >> installAdwaitaLight [
+	"Install Modern Adwaita Light (GTK4 / GNOME Libadwaita Light), Noto fonts, Material Symbols icons, and SHA-256 guarded HiDPI overrides"
+
+	<script>
+	^ self activateThemeClass: ModernAdwaitaLightTheme
+]
+
+{ #category : 'installing' }
 ModernMorphic class >> installDark [
 	"Install Modern Dark theme, Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
 
@@ -300,6 +328,12 @@ ModernMorphic class >> isActivatingTheme [
 ]
 
 { #category : 'testing' }
+ModernMorphic class >> isAdwaitaLight [
+
+	^ UITheme current isKindOf: ModernAdwaitaLightTheme
+]
+
+{ #category : 'testing' }
 ModernMorphic class >> isDark [
 
 	^ UITheme current isKindOf: ModernDarkTheme
@@ -314,7 +348,7 @@ ModernMorphic class >> isInstalled [
 { #category : 'testing' }
 ModernMorphic class >> isLight [
 
-	^ UITheme current isKindOf: ModernLightTheme
+	^ (UITheme current isKindOf: ModernLightTheme) and: [ self isAdwaitaLight not ]
 ]
 
 { #category : 'testing' }
@@ -326,9 +360,11 @@ ModernMorphic class >> isModernThemeClass: aClass [
 
 { #category : 'private' }
 ModernMorphic class >> materialIconsColorForTheme: aTheme [
-	"Use Color gray in ModernLightTheme and follow UITheme textColor (#C0CAF5) in ModernDarkTheme"
+	"Use warm GNOME symbolic ink in Adwaita Light, Color gray in Modern Light, and follow UITheme textColor (#C0CAF5) in Modern Dark"
 
 	aTheme isDarkTheme ifTrue: [ ^ nil ].
+	((aTheme respondsTo: #isAdwaitaTheme) and: [ aTheme isAdwaitaTheme ]) ifTrue: [
+		^ Color fromHexString: '4A4A4F' ].
 	^ Color gray
 ]
 
@@ -425,6 +461,11 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 		theme
 			configureWindowBorderFor: morph;
 			configureWindowDropShadowFor: morph.
+		(morph respondsTo: #labelArea) ifTrue: [
+			morph labelArea ifNotNil: [ :la |
+				la fillStyle: (morph isActive
+						 ifTrue: [ theme windowActiveTitleFillStyleFor: morph ]
+						 ifFalse: [ theme windowInactiveTitleFillStyleFor: morph ]) ] ].
 		morph changed ].
 	(rubAreaClass notNil and: [ (morph isKindOf: rubAreaClass) and: [ morph class ~~ rubAreaClass ] ])
 		ifTrue: [
@@ -474,11 +515,11 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 			^ morph changed ].
 	clsName = #TabSelectorMorph ifTrue: [ ^ morph changed ].
 	clsName = #CheckboxButtonMorph ifTrue: [
+		morph borderStyle: morph borderStyleToUse.
 		morph onImage: (morph isRadioButton
 				 ifTrue: [ theme radioButtonMarkerForm ]
 				 ifFalse: [ theme checkboxMarkerForm ]).
 		morph fillStyle: morph fillStyleToUse.
-		morph borderStyle: morph borderStyleToUse.
 		^ morph changed ].
 	clsName = #TabLabelMorph ifTrue: [
 		{ morph normalLabel. morph selectedLabel } do: [ :lbl |
@@ -857,10 +898,11 @@ ModernMorphic class >> settingsOn: aBuilder [
 				target: self;
 				label: 'Theme mode';
 				domainValues: {
+						('Modern Adwaita Light (GTK4)' -> #adwaitaLight).
 						('Modern Light' -> #light).
 						('Modern Dark' -> #dark).
 						('Stock Pharo' -> #stock) };
-				description: 'Switch between Modern Light, Modern Dark, and stock Pharo theme with live open-window refresh'.
+				description: 'Switch between Modern Adwaita Light (GTK4), Modern Light, Modern Dark, and stock Pharo theme with live open-window refresh'.
 			iconsSetting := aBuilder setting: #useMaterialIcons.
 			iconsSetting target: self.
 			self setDefault: true onSetting: iconsSetting.
@@ -928,7 +970,10 @@ ModernMorphic class >> uninstall [
 		                 ifTrue: [ previousThemeClass ]
 		                 ifFalse: [
 			                 (self isModernThemeClass: UITheme current class)
-				                 ifTrue: [ UITheme current class superclass ]
+				                 ifTrue: [
+					                 UITheme current isDarkTheme
+						                 ifTrue: [ PharoDarkTheme ]
+						                 ifFalse: [ PharoLightTheme ] ]
 				                 ifFalse: [ PharoLightTheme ] ].
 	previousThemeClass := nil.
 	installed := false.

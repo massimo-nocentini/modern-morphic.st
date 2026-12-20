@@ -260,3 +260,71 @@ ModernCairoStampsTest >> testUnpremultiplyFormForRule24Callers [
 	self assert: fs extent equals: 16 @ 16.
 	self assert: fs forms size equals: 5
 ]
+
+{ #category : 'tests' }
+ModernCairoStampsTest >> testAdwaitaWindowControlsAndFilledDotRadioInCairoAndFallback [
+
+	| winFs radioFs checkFs midPixel discPixel |
+	#( false true ) do: [ :forceFb |
+		ModernCairoStamps forceFallbackDuring: [
+			forceFb ifFalse: [ ModernCairoStamps instVarNamed: #forceFallback put: false ].
+			ModernCairoStamps flushCache.
+			winFs := ModernCairoStamps
+				         windowControlFormSetKind: #close
+				         state: #normal
+				         isDark: false
+				         style: #adwaita.
+			self assert: winFs extent equals: 16 @ 16.
+			self assert: winFs forms size equals: 5.
+			"Normal Adwaita circular pill disc is opaque light gray around the glyph (non-transparent at 32x32 edge inside circle)"
+			discPixel := (winFs forms at: 4) pixelValueAt: 16 @ 5.
+			self assert: ((discPixel bitShift: -24) bitAnd: 16rFF) > 200.
+
+			radioFs := ModernCairoStamps
+				           choiceControlFormSetKind: #radio
+				           selected: true
+				           isDark: false
+				           style: #adwaita.
+			self assert: radioFs forms size equals: 5.
+			"GTK4 / Libadwaita selected radio has a white center dot inside a #3584E4 filled disc"
+			midPixel := (radioFs forms at: 4) pixelValueAt: 16 @ 16.
+			self assert: ((midPixel bitShift: -16) bitAnd: 16rFF) > 230.
+			self assert: ((midPixel bitShift: -8) bitAnd: 16rFF) > 230.
+			self assert: (midPixel bitAnd: 16rFF) > 230.
+
+			checkFs := ModernCairoStamps
+				           choiceControlFormSetKind: #checkbox
+				           selected: true
+				           isDark: false
+				           style: #adwaita.
+			self assert: checkFs forms size equals: 5 ] ]
+]
+
+{ #category : 'tests' }
+ModernCairoStampsTest >> testAdwaitaGtkSwitchOnOffKnobPlacementInCairoAndFallback [
+
+	| onFs offFs onForm offForm leftPx rightPx |
+	#( false true ) do: [ :forceFb |
+		ModernCairoStamps forceFallbackDuring: [
+			forceFb ifFalse: [ ModernCairoStamps instVarNamed: #forceFallback put: false ].
+			ModernCairoStamps flushCache.
+			onFs := ModernCairoStamps switchControlFormSetSelected: true isDark: false.
+			offFs := ModernCairoStamps switchControlFormSetSelected: false isDark: false.
+			self assert: onFs extent equals: 28 @ 16.
+			self assert: offFs extent equals: 28 @ 16.
+			self assert: onFs forms size equals: 5.
+			"At 2x (56x32): ON has white knob on right (x=40, y=16) and Adwaita blue track on left (x=14, y=16)"
+			onForm := onFs forms at: 4.
+			rightPx := onForm pixelValueAt: 40 @ 16.
+			leftPx := onForm pixelValueAt: 14 @ 16.
+			self assert: ((rightPx bitShift: -16) bitAnd: 16rFF) > 235.
+			self assert: ((rightPx bitShift: -8) bitAnd: 16rFF) > 235.
+			self assert: (rightPx bitAnd: 16rFF) > 235.
+			self assert: (leftPx bitAnd: 16rFF) > ((leftPx bitShift: -16) bitAnd: 16rFF).
+			"OFF has white knob on left (x=16, y=16) and neutral gray track on right (x=42, y=16)"
+			offForm := offFs forms at: 4.
+			leftPx := offForm pixelValueAt: 16 @ 16.
+			rightPx := offForm pixelValueAt: 42 @ 16.
+			self assert: ((leftPx bitShift: -16) bitAnd: 16rFF) > 235.
+			self assert: ((rightPx bitShift: -16) bitAnd: 16rFF) < 225 ] ]
+]

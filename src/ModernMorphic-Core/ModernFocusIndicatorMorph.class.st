@@ -43,9 +43,17 @@ ModernFocusIndicatorMorph >> isRounded [
 { #category : 'updating' }
 ModernFocusIndicatorMorph >> refreshForTarget: aMorph inTheme: aTheme [
 
-	| target accent |
+	| target accent ringWidth ringRadius |
 	target := aMorph ifNil: [ owner ifNil: [ self ] ].
-	accent := aTheme baseSelectionColorFor: target.
+	accent := (aTheme respondsTo: #focusRingColorFor:)
+		          ifTrue: [ aTheme focusRingColorFor: target ]
+		          ifFalse: [ aTheme baseSelectionColorFor: target ].
+	ringWidth := (aTheme respondsTo: #focusRingWidth)
+		             ifTrue: [ aTheme focusRingWidth ]
+		             ifFalse: [ 1 ].
+	ringRadius := (aTheme respondsTo: #controlCornerRadius)
+		              ifTrue: [ aTheme controlCornerRadius ]
+		              ifFalse: [ 4 ].
 	color := Color transparent.
 	self isRounded
 		ifTrue: [
@@ -53,14 +61,14 @@ ModernFocusIndicatorMorph >> refreshForTarget: aMorph inTheme: aTheme [
 				fillStyle: (ModernRoundedFillStyle
 						 buttonFill: Color transparent
 						 border: accent
-						 width: 1
-						 radius: 4);
+						 width: ringWidth
+						 radius: ringRadius);
 				borderStyle: ModernThemeChrome noBorder ]
 		ifFalse: [
 			self
 				fillStyle: (SolidFillStyle color: Color transparent);
 				borderStyle: (SimpleBorderStyle new
-						 width: ((1 * aTheme displayScaleFactor) rounded max: 1);
+						 width: ((ringWidth * aTheme displayScaleFactor) rounded max: 1);
 						 baseColor: accent;
 						 color: accent;
 						 yourself) ]

@@ -161,7 +161,8 @@ ModernThemeChrome class >> newFocusIndicatorMorphFor: aMorph in: aTheme [
 
 	| rounded |
 	rounded := (aMorph isKindOf: PluggableButtonMorph) or: [
-		           aMorph wantsRoundedCorners ].
+		           (aMorph class name = #TabLabelMorph) or: [
+			           aMorph wantsRoundedCorners ] ].
 	^ ModernFocusIndicatorMorph new
 		  rounded: rounded;
 		  refreshForTarget: aMorph inTheme: aTheme;
