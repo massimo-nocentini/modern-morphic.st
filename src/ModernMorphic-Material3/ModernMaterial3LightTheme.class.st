@@ -163,23 +163,17 @@ ModernMaterial3LightTheme >> checkboxSelectedFormSet [
 { #category : 'private' }
 ModernMaterial3LightTheme >> checkboxSwitchBorderStyleFor: aCheckboxButton [
 
-	| current |
-	current := aCheckboxButton borderStyle.
-	(current notNil and: [ current width = 0 ]) ifTrue: [ ^ current ].
-	^ ModernThemeChrome noBorder
+	^ ModernThemeChrome checkboxSwitchBorderStyleFor: aCheckboxButton
 ]
 
 { #category : 'private' }
 ModernMaterial3LightTheme >> checkboxSwitchFillStyleSelected: isSelected for: aCheckboxButton [
 
-	| fs |
-	fs := ModernCairoStamps
-		      switchControlFormSetSelected: isSelected
-		      isDark: false
-		      style: #material3.
-	(aCheckboxButton notNil and: [ aCheckboxButton extent ~= fs extent ]) ifTrue: [
-		aCheckboxButton extent: fs extent ].
-	^ (ImageFillStyle formSet: fs) origin: aCheckboxButton topLeft
+	^ ModernThemeChrome
+		  checkboxSwitchFillStyleSelected: isSelected
+		  style: #material3
+		  isDark: false
+		  for: aCheckboxButton
 ]
 
 { #category : 'forms' }

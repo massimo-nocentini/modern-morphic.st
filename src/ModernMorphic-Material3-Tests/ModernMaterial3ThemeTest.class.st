@@ -167,10 +167,14 @@ ModernMaterial3ThemeTest >> testMaterial3LightPaletteContrastChromeAndUninstall 
 	self assert: ModernMorphic verify isEmpty ]
 		ensure: [ win delete ].
 
-	"Live mode switching across Material 3 -> Light -> Dark -> Uninstall"
+	"Live mode switching across Material 3 -> Light -> Material 3 -> toggleTheme Dark -> Material 3 -> Uninstall"
 	ModernMorphic currentMode: #light.
 	self assert: ModernMorphic isLight.
 	ModernMorphic currentMode: #material3Light.
+	self assert: ModernMorphic isMaterial3Light.
+	ModernMorphic toggleTheme.
+	self assert: ModernMorphic isDark.
+	ModernMorphic toggleTheme.
 	self assert: ModernMorphic isMaterial3Light.
 
 	ModernMorphic instVarNamed: #previousThemeClass put: nil.

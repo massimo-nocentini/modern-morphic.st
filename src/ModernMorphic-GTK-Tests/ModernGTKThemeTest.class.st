@@ -156,6 +156,12 @@ ModernGTKThemeTest >> testAdwaitaLightPaletteContrastChromeAndUninstall [
 	self assert: ModernMorphic verify isEmpty ]
 		ensure: [ win delete ].
 
+	"toggleTheme round-trips GTK Adwaita Light -> Modern Dark -> GTK Adwaita Light"
+	ModernMorphic toggleTheme.
+	self assert: ModernMorphic isDark.
+	ModernMorphic toggleTheme.
+	self assert: ModernMorphic isAdwaitaLight.
+
 	"Uninstall restores stock PharoLightTheme cleanly even without a recorded previousThemeClass"
 	ModernMorphic instVarNamed: #previousThemeClass put: nil.
 	ModernMorphic uninstall.

@@ -1,6 +1,6 @@
 # modern-morphic.st
 
-Hybrid Morphic & Spec2 UI modernization for Pharo 12 to 15: crisp Daylight and Dark themes (`ModernLightTheme`, `ModernDarkTheme`), theme-following Material Symbols Rounded UI icons (`MaterialSymbolsThemeIcons` from [`material-icons.st`](https://github.com/massimo-nocentini/material-icons.st)), Noto UI & code typography (`Noto` / `NotoSansFonts` from [`fonts.st`](https://github.com/massimo-nocentini/fonts.st)), LRU-cached Athens-Cairo FFI 9-slice & anti-aliased stamps (with automatic pure-`Form` fallback when Cairo FFI is unavailable), physical-pixel anti-aliased rounded window corners without border halos, and surgical SHA-256 source-guarded HiDPI / FastTable / tab / taskbar runtime overrides that leave zero core Pharo packages modified.
+Hybrid Morphic & Spec2 UI modernization for Pharo 12 to 15: a modular core with Daylight (`ModernLightTheme`) and Dark (`ModernDarkTheme`) themes plus dedicated theme packages for **GTK4 / GNOME Libadwaita Light** (`ModernMorphic-GTK`) and **Google Material 3 Light** (`ModernMorphic-Material3`), theme-following Material Symbols Rounded UI icons (`MaterialSymbolsThemeIcons` from [`material-icons.st`](https://github.com/massimo-nocentini/material-icons.st)), embedded Noto / Google Sans typography (`fonts.st`), LRU-cached Athens-Cairo FFI vector stamps (with automatic pure-`Form` SDF fallback when Cairo FFI is unavailable), physical-pixel anti-aliased rounded window corners without outer shadow halos, and surgical SHA-256 source-guarded HiDPI / FastTable / tab / taskbar runtime overrides that leave zero core Pharo packages modified.
 
 ## Loading
 
@@ -10,32 +10,32 @@ Metacello new
 	repository: 'github://massimo-nocentini/modern-morphic.st:master/src';
 	load.
 
-ModernMorphic installLight.   "Daylight UI (default in Pharo Batteries)"
-ModernMorphic installDark.    "1-call switch to Modern Dark"
-ModernMorphic toggleTheme.    "Toggle Light <-> Dark with live open-window refresh"
-ModernMorphic uninstall.      "Restore original theme, fonts, and stock methods"
+ModernMorphic installAdwaitaLight.    "GTK4 / GNOME Libadwaita Light (default in Pharo Batteries)"
+ModernMorphic installMaterial3Light.  "Google Material 3 Light (tonal surfaces, pill buttons, M3 switches)"
+ModernMorphic installLight.           "Modern Light (GitHub Daylight)"
+ModernMorphic installDark.            "Modern Dark (Tokyo Night)"
+ModernMorphic toggleTheme.            "Toggle active Light theme <-> Modern Dark with live refresh"
+ModernMorphic uninstall.              "Restore original theme, fonts, icons, and stock methods"
 ```
 
-For a local checkout: `repository: 'tonel:///path/to/modern-morphic.st/src'`.
+Individual groups can also be loaded standalone (`load: 'Core'`, `load: #( 'GTK' 'Overrides' )`, `load: #( 'Material3' 'Overrides' )`). For a local checkout: `repository: 'tonel:///path/to/modern-morphic.st/src'`.
 
 ## Packages & Groups
 
 - **`ModernMorphic-Core`** (group `Core`):
-  - `ModernMorphic` facade (`installLight`, `installDark`, `toggleTheme`, `uninstall`, `verify`, Pharo `<systemsettings>` Settings integration, and live open-window refresh across `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph`).
-  - `ModernLightTheme < PharoLightTheme` + `ModernLightColorConfigurator < LightThemeColorConfigurator` (`#FFFFFF` / `#F6F8FA` / `#EEF1F5` / `#E2E7EE` surfaces, `#D0D7DE` 1 px hairline borders, `#1F2328` primary text, `#656D76` muted text, `#0969DA` accent, `#DDF4FF` soft selection, semantic status/diff tokens, and `#modernLightStyleTable` Shout syntax highlighting).
-  - `ModernDarkTheme < PharoDarkTheme` + `ModernDarkColorConfigurator < DarkThemeColorConfigurator` (`#1A1B26` / `#16161E` / `#24283B` / `#2F3549` surfaces, `#3B4261` 1 px hairline borders, `#C0CAF5` primary text, `#787C99` muted text, `#7AA2F7` accent, `#364A82` / `#283457` selection, semantic status/diff tokens, and `#modernDarkStyleTable` Shout syntax highlighting).
-  - Quiet widget chrome: `ModernTabPanelBorderStyle` (1 px top hairline + 2 px active-tab accent underline, flush content surface with no 4 px slate frame), 8 px pill scrollbars (`ModernRoundedFillStyle`, collapsed borderless arrow buttons, no thumb shadow or 3D inset bevel), anti-aliased 4 px rounded buttons, physical-pixel anti-aliased 8 px rounded `SystemWindow` corners (with 1 px hairline borders and zero outer drop-shadow halo), `ModernFocusIndicatorMorph` (transparent overlay focus ring resilient across `adoptPaneColor:` and live theme switches), and crisp multi-scale (`1×`, `1.5×`, `2×`) vector window controls.
-  - Theme-following Material Symbols Rounded UI icons via `MaterialSymbolsThemeIcons` (`SymbolsThemePack` from `github://massimo-nocentini/material-icons.st`), tinted in `Color gray` under `ModernLightTheme` and `#C0CAF5` under `ModernDarkTheme` with semantic status colors and live open-window icon refresh.
-  - `ModernCairoStamps`: bounded LRU cache of Athens-Cairo FFI 9-slice soft window shadows, rounded pill/button stamps, anti-aliased corner coverage masks, and vector window controls, composited directly via BitBlt Rule 34 (`Form blendAlphaScaled`, premultiplied ARGB32) or un-premultiplied once for generic Morphic `FormSet`s, with pure-`Form` SDF fallback when Cairo FFI is unavailable.
-  - Noto typography via `Noto` / `NotoSansFonts` (`Noto Sans` for UI, `Noto Sans Mono` for code, plus `Noto Serif`, `Noto Sans Display`, and `Noto Sans Symbols`) from `github://massimo-nocentini/fonts.st`.
+  - Theme-agnostic `ModernMorphic` facade (`availableThemeClasses`, `availableThemeModes`, `currentMode`, `installLight`, `installDark`, `toggleTheme`, `uninstall`, `verify`, Pharo `<systemsettings>` integration, and live open-window refresh across `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph`).
+  - `ModernLightTheme < PharoLightTheme` + `ModernLightColorConfigurator` (GitHub Daylight `#FFFFFF` / `#F6F8FA` / `#EEF1F5`, `#0969DA` accent, `#modernLightStyleTable`) and `ModernDarkTheme < PharoDarkTheme` + `ModernDarkColorConfigurator` (Tokyo Night `#1A1B26` / `#16161E` / `#24283B`, `#7AA2F7` accent, `#modernDarkStyleTable`).
+  - Shared vector chrome & rendering: `ModernCairoStamps` (bounded LRU cache of Athens-Cairo FFI rounded boxes, corner masks, window controls, choice controls, and pill switches for `#default`, `#adwaita`, and `#material3`, with pure-`Form` SDF fallbacks), `ModernCornerRounder`, `ModernHeaderBarFillStyle`, `ModernTabPanelBorderStyle`, `ModernRoundedFillStyle`, `ModernFocusIndicatorMorph`, `ModernIconScaleRegistry`, and `ModernThemeChrome`.
+  - Theme-following Material Symbols Rounded UI icons (`MaterialSymbolsThemeIcons` from `material-icons.st`) and embedded Noto typography (`Noto` / `NotoSansFonts` from `fonts.st`).
+- **`ModernMorphic-GTK`** & **`ModernMorphic-GTK-Tests`** (groups `GTK`, `GTKTests`):
+  - `ModernAdwaitaLightTheme < ModernLightTheme` + `ModernAdwaitaLightColorConfigurator` + GNOME Builder `#modernAdwaitaLightStyleTable` + `ModernMorphic installAdwaitaLight` / `isAdwaitaLight`.
+  - Warm GNOME Libadwaita Light surfaces (`#FFFFFF` view, `#F7F7F6` window, `#F1F1F0` active / `#E8E8E6` inactive HeaderBar with `1 px` bottom separator, `#E2E2E0` desktop backdrop), crisp `1 px` `#C2C2BF` border with `12 px` Cairo corners and zero outer drop shadows, circular `#E1E1DF` HeaderBar window pills, `28×16` `GtkSwitch` pill toggles, filled-dot `#3584E4` radio buttons, borderless `6 px` tinted buttons, and `AdwTabBar` pill active tabs.
+- **`ModernMorphic-Material3`** & **`ModernMorphic-Material3-Tests`** (groups `Material3`, `Material3Tests`):
+  - `ModernMaterial3LightTheme < ModernLightTheme` + `ModernMaterial3LightColorConfigurator` + Google Material 3 `#modernMaterial3LightStyleTable` + `ModernMorphic installMaterial3Light` / `isMaterial3Light`.
+  - Google Material 3 HCT tonal surface ladder (`#FFFFFF` view, `#F3F6FC` Surface Container Low window & Top App Bar, `#EAEFF8` inactive backdrop, `#E7ECF4` desktop canvas, `#0B57D0` Google Blue Primary, `#D3E3FD` Primary/Secondary Container pills), `16 px` Cairo corners + `1 px` `#C4C7C5` Outline Variant border with zero outer drop shadows, full-pill (`14 px`) Filled Tonal buttons, `28×16` Material 3 Switches (`#0B57D0` + checkmark ON thumb / `#747775` outlined OFF track), ring-and-dot radios, `3 px` inset Primary tab indicator bars, and automatic Google Sans / Google Sans Code pairing when `FontsST-GoogleSans` is loaded (falling back cleanly to Noto Sans).
 - **`ModernMorphic-Overrides`** (group `Overrides`):
-  - `ModernMorphicGuards` & `ModernMorphicOverrides`: SHA-256 normalized-source-guarded runtime method patches installed unpreemptively with `SystemAnnouncer` suspended (`MCWorkingCopy modified == false`, zero Epicea noise, re-verified on `SessionManager` `startUp:`, exact `CompiledMethod` restoration on `uninstall`/`unload`):
-    1. `#hidpiIcons`: `Canvas>>#formSet:at:sourceRect:rule:`, `ScalingCanvas>>#scaledFormForFormSet:`, `#drawFormSet:at:`, `#translucentFormSet:at:`, `#stencilFormSet:at:color:`, `#formSet:at:sourceRect:rule:`, `#image:at:sourceRect:rule:`, `ImageMorph>>#form:`, and `AlphaImageMorph>>#image:size:` resolving `ModernIconScaleRegistry` weak `Form -> FormSet` mappings (`ThemeIcons current` / `MaterialSymbolsThemeIcons` + `FormMapping`) — including 1-element `FormSet form: aForm` wrappers used by `ImageMorph`, `AlphaImageMorph`, and `MenuItemMorph` — at arbitrary scales (`1.25×`, `1.5×`, `2×`) without `WarpBlt` upscaling.
-    2. `#hidpiDamage`: `OSWorldRenderer>>#updateDamage:` snapping physical damage rectangles via `(origin * scale) floor corner: (corner * scale) ceiling`.
-    3. `#roundedCorners`: `FormCanvas>>#roundCornersOf:in:during:` and `PluggableCanvas>>#roundCornersOf:in:during:` performing physical-pixel Cairo anti-aliased corner compositing (falling back to `CornerRounder` when Cairo FFI is unavailable).
-    4. `#metricsAndTabs`: `FTTableMorph class>>#defaultRowHeight` (comfortable integer row height, e.g. `25 px` instead of `20.333...` Float), Calypso's `TabMorph>>#drawOn:` (clean flat tabs with active accent underline instead of jagged diagonal polygons), and `RubScrollBar>>#normalThumbFillStyle` / `#pressedThumbFillStyle` (preserving rounded pill scrollbar thumbs in Rubric code editors).
-    5. `#taskbarSafety`: `TaskbarMorph>>#ownerChanged` (catching `Error` instead of `Exception` and guarding `self world ifNotNil: [ self updateTasks ]` so resumable `Notification` / `Deprecation` signals during synchronous `displayWorld` layout — or detached non-world owners — never delete the taskbar or crash `TaskbarMorph>>#worldMorphs`).
-- **`ModernMorphic-Tests`** (group `Tests`): SUnit verification suite covering palettes, contrast, Shout tables, Cairo LRU stamps, Rule 34 alpha & no-Cairo fallback, SHA-256 guards, `MCWorkingCopy` hygiene, HiDPI `FormSet` scaling, fractional damage snapping, integer FastTable rows, and live open-window theme switching.
+  - `ModernMorphicGuards` & `ModernMorphicOverrides`: SHA-256 normalized-source-guarded runtime method patches installed unpreemptively with `SystemAnnouncer` suspended (`MCWorkingCopy modified == false`, zero Epicea noise, re-verified on `SessionManager` `startUp:`, exact `CompiledMethod` restoration on `uninstall`/`unload`): `#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`, and `#taskbarSafety`.
+- **`ModernMorphic-Tests`** (group `Tests`): core SUnit verification suite covering palettes, contrast, Shout tables, Cairo LRU stamps & SDF parity, SHA-256 guards, `MCWorkingCopy` hygiene, HiDPI `FormSet` scaling, fractional damage snapping, integer FastTable rows, and live open-window theme switching.
 
 ## License
 

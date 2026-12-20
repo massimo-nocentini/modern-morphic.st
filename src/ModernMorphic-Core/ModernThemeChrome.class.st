@@ -45,6 +45,30 @@ ModernThemeChrome class >> buttonSelectedFillStyleFor: aButton in: aTheme [
 		  radius: 4
 ]
 
+{ #category : 'buttons' }
+ModernThemeChrome class >> checkboxSwitchBorderStyleFor: aCheckboxButton [
+	"Preserve zero-width border identity so CheckboxButtonMorph>>#borderStyle: does not clamp 28x16 pill switch extent down to min(28,16)=16x16"
+
+	| current |
+	current := aCheckboxButton borderStyle.
+	(current notNil and: [ current width = 0 ]) ifTrue: [ ^ current ].
+	^ self noBorder
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> checkboxSwitchFillStyleSelected: isSelected style: aStyleSymbol isDark: isDark for: aCheckboxButton [
+	"Ensure CheckboxButtonMorph keeps full 28x16 pill switch bounds (overriding CheckboxButtonMorph>>#formSet:'s square min-dimension clamp) so labels sit cleanly to the right with zero overlap"
+
+	| fs |
+	fs := ModernCairoStamps
+		      switchControlFormSetSelected: isSelected
+		      isDark: isDark
+		      style: aStyleSymbol.
+	(aCheckboxButton notNil and: [ aCheckboxButton extent ~= fs extent ]) ifTrue: [
+		aCheckboxButton extent: fs extent ].
+	^ (ImageFillStyle formSet: fs) origin: aCheckboxButton topLeft
+]
+
 { #category : 'windows' }
 ModernThemeChrome class >> configureWindowBorderFor: aWindow in: aTheme [
 

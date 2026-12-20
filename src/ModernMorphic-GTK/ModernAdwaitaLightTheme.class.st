@@ -130,23 +130,18 @@ ModernAdwaitaLightTheme >> checkboxButtonSelectedFillStyleFor: aCheckboxButton [
 
 { #category : 'private' }
 ModernAdwaitaLightTheme >> checkboxSwitchFillStyleSelected: isSelected for: aCheckboxButton [
-	"Ensure CheckboxButtonMorph keeps full 28x16 GtkSwitch pill bounds (overriding CheckboxButtonMorph>>#formSet:'s square min-dimension clamp) so labels sit cleanly to the right with zero overlap"
 
-	| fs |
-	fs := ModernCairoStamps switchControlFormSetSelected: isSelected isDark: false.
-	(aCheckboxButton notNil and: [ aCheckboxButton extent ~= fs extent ]) ifTrue: [
-		aCheckboxButton extent: fs extent ].
-	^ (ImageFillStyle formSet: fs) origin: aCheckboxButton topLeft
+	^ ModernThemeChrome
+		  checkboxSwitchFillStyleSelected: isSelected
+		  style: #adwaita
+		  isDark: false
+		  for: aCheckboxButton
 ]
 
 { #category : 'private' }
 ModernAdwaitaLightTheme >> checkboxSwitchBorderStyleFor: aCheckboxButton [
-	"Preserve zero-width border identity so CheckboxButtonMorph>>#borderStyle: does not clamp 28x16 GtkSwitch extent down to min(28,16)=16x16"
 
-	| current |
-	current := aCheckboxButton borderStyle.
-	(current notNil and: [ current width = 0 ]) ifTrue: [ ^ current ].
-	^ ModernThemeChrome noBorder
+	^ ModernThemeChrome checkboxSwitchBorderStyleFor: aCheckboxButton
 ]
 
 { #category : 'forms' }

@@ -26,7 +26,8 @@ Class {
 		'useCairoStamps',
 		'iconFormKeyMap',
 		'refreshing',
-		'activatingTheme'
+		'activatingTheme',
+		'lastLightThemeClass'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -143,6 +144,8 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 		activatingTheme := false.
 		refreshing := false ].
 	self activateMaterialIconsIfWanted.
+	(aThemeClass includesBehavior: ModernLightTheme) ifTrue: [
+		lastLightThemeClass := aThemeClass ].
 	installed := true.
 	ModernIconScaleRegistry reset.
 	self refreshOpenWindowsThemeAlreadyAnnounced: true.
@@ -975,12 +978,22 @@ ModernMorphic class >> subscribeToThemeChanges [
 
 { #category : 'installing' }
 ModernMorphic class >> toggleTheme [
-	"Toggle between Modern Light and Modern Dark with live open-window refresh"
+	"Toggle between the active Light modern theme (ModernLightTheme, ModernAdwaitaLightTheme, ModernMaterial3LightTheme) and ModernDarkTheme with live open-window refresh"
 
 	<script>
-	^ self isLight
-		  ifTrue: [ self installDark ]
-		  ifFalse: [ self installLight ]
+	(self isModernThemeClass: UITheme current class) ifTrue: [
+		UITheme current isDarkTheme
+			ifTrue: [
+				| target |
+				target := (lastLightThemeClass notNil and: [
+					           lastLightThemeClass includesBehavior: ModernLightTheme ])
+					          ifTrue: [ lastLightThemeClass ]
+					          ifFalse: [ ModernLightTheme ].
+				^ self activateThemeClass: target ]
+			ifFalse: [
+				lastLightThemeClass := UITheme current class.
+				^ self installDark ] ].
+	^ self installLight
 ]
 
 { #category : 'installing' }
