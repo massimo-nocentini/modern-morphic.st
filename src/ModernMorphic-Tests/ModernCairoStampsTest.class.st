@@ -328,3 +328,47 @@ ModernCairoStampsTest >> testAdwaitaGtkSwitchOnOffKnobPlacementInCairoAndFallbac
 			self assert: ((leftPx bitShift: -16) bitAnd: 16rFF) > 235.
 			self assert: ((rightPx bitShift: -16) bitAnd: 16rFF) < 225 ] ]
 ]
+
+{ #category : 'tests' }
+ModernCairoStampsTest >> testMaterial3SwitchRadioAndWindowControlsInCairoAndFallback [
+
+	| winFs radioFs onFs offFs onForm offForm leftPx rightPx midPx |
+	#( false true ) do: [ :forceFb |
+		ModernCairoStamps forceFallbackDuring: [
+			forceFb ifFalse: [ ModernCairoStamps instVarNamed: #forceFallback put: false ].
+			ModernCairoStamps flushCache.
+			winFs := ModernCairoStamps
+				         windowControlFormSetKind: #close
+				         state: #normal
+				         isDark: false
+				         style: #material3.
+			self assert: winFs extent equals: 16 @ 16.
+			self assert: winFs forms size equals: 5.
+			"Material 3 circular tonal disc is opaque cool-tinted around the glyph"
+			midPx := (winFs forms at: 4) pixelValueAt: 16 @ 5.
+			self assert: ((midPx bitShift: -24) bitAnd: 16rFF) > 200.
+
+			"Material 3 selected radio uses classic ring + primary blue center dot"
+			radioFs := ModernCairoStamps
+				           choiceControlFormSetKind: #radio
+				           selected: true
+				           isDark: false
+				           style: #material3.
+			self assert: radioFs forms size equals: 5.
+			midPx := (radioFs forms at: 4) pixelValueAt: 16 @ 16.
+			self assert: (midPx bitAnd: 16rFF) > ((midPx bitShift: -16) bitAnd: 16rFF).
+
+			"Material 3 Switch ON (#0B57D0 track + right white thumb) and OFF (outlined #E1E3E1 track + darker #747775 left thumb)"
+			onFs := ModernCairoStamps switchControlFormSetSelected: true isDark: false style: #material3.
+			offFs := ModernCairoStamps switchControlFormSetSelected: false isDark: false style: #material3.
+			self assert: onFs extent equals: 28 @ 16.
+			self assert: offFs extent equals: 28 @ 16.
+			onForm := onFs forms at: 4.
+			leftPx := onForm pixelValueAt: 14 @ 16.
+			self assert: (leftPx bitAnd: 16rFF) > ((leftPx bitShift: -16) bitAnd: 16rFF).
+			offForm := offFs forms at: 4.
+			leftPx := offForm pixelValueAt: 16 @ 16.
+			rightPx := offForm pixelValueAt: 42 @ 16.
+			self assert: ((leftPx bitShift: -16) bitAnd: 16rFF) < 160.
+			self assert: ((rightPx bitShift: -16) bitAnd: 16rFF) > 200 ] ]
+]

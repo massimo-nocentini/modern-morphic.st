@@ -8,8 +8,8 @@ I am the GTK4 / GNOME Libadwaita Light `UITheme` of `ModernMorphic` (`feat/gtk-a
 Class {
 	#name : 'ModernAdwaitaLightTheme',
 	#superclass : 'ModernLightTheme',
-	#category : 'ModernMorphic-Core',
-	#package : 'ModernMorphic-Core'
+	#category : 'ModernMorphic-GTK',
+	#package : 'ModernMorphic-GTK'
 }
 
 { #category : 'accessing' }
@@ -23,6 +23,12 @@ ModernAdwaitaLightTheme class >> beCurrent [
 ModernAdwaitaLightTheme class >> colorConfiguratorClass [
 
 	^ ModernAdwaitaLightColorConfigurator
+]
+
+{ #category : 'accessing' }
+ModernAdwaitaLightTheme class >> modeSymbol [
+
+	^ #adwaitaLight
 ]
 
 { #category : 'accessing' }
@@ -223,6 +229,31 @@ ModernAdwaitaLightTheme >> focusRingWidth [
 
 { #category : 'testing' }
 ModernAdwaitaLightTheme >> isAdwaitaTheme [
+
+	^ true
+]
+
+{ #category : 'accessing' }
+ModernAdwaitaLightTheme >> materialIconsColor [
+	"Warm GNOME symbolic ink"
+
+	^ Color fromHexString: '4A4A4F'
+]
+
+{ #category : 'accessing' }
+ModernAdwaitaLightTheme >> pillTabCornerRadius [
+
+	^ 6
+]
+
+{ #category : 'accessing' }
+ModernAdwaitaLightTheme >> pillTabFillColor [
+
+	^ Color fromHexString: 'E6E6E6'
+]
+
+{ #category : 'testing' }
+ModernAdwaitaLightTheme >> usesPillTabs [
 
 	^ true
 ]

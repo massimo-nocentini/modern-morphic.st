@@ -85,16 +85,22 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 ]
 
 { #category : 'private' }
-ModernMorphic class >> activateNotoFontsIfWanted [
+ModernMorphic class >> activateFontsForTheme: aThemeClass [
 
-	| fontSet sets |
+	| fontNames fontSet sets |
 	self useNotoFonts ifFalse: [ ^ self ].
-	fontSet := Smalltalk globals
-		           at: #NotoSansFonts
-		           ifAbsent: [
-			           Smalltalk globals
-				           at: #GoogleSans
-				           ifAbsent: [ Smalltalk globals at: #GoogleSansFonts ifAbsent: [ ^ self ] ] ].
+	fontNames := (aThemeClass respondsTo: #preferredFontSetNames)
+		             ifTrue: [ aThemeClass preferredFontSetNames ]
+		             ifFalse: [
+			             | proto |
+			             proto := aThemeClass basicNew.
+			             (proto respondsTo: #preferredFontSetNames)
+				             ifTrue: [ proto preferredFontSetNames ]
+				             ifFalse: [ #( #NotoSansFonts #GoogleSans #GoogleSansFonts ) ] ].
+	fontSet := nil.
+	fontNames do: [ :sym |
+		fontSet ifNil: [ fontSet := Smalltalk globals at: sym ifAbsent: [ nil ] ] ].
+	fontSet ifNil: [ ^ self ].
 	fontSet isFreeTypeAvailable ifFalse: [ ^ self ].
 	sets := Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ].
 	(previousFonts isNil or: [ (installed == true) not and: [ fontSet isDefault not ] ])
@@ -102,6 +108,12 @@ ModernMorphic class >> activateNotoFontsIfWanted [
 			previousFonts := self captureStandardFonts.
 			previousFontsInUse := sets ifNotNil: [ :s | s inUse ] ].
 	fontSet isDefault ifFalse: [ fontSet useAsDefault ]
+]
+
+{ #category : 'private' }
+ModernMorphic class >> activateNotoFontsIfWanted [
+
+	^ self activateFontsForTheme: UITheme current class
 ]
 
 { #category : 'installing' }
@@ -114,7 +126,7 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 			previousThemeClass := UITheme current class ] ].
 	self recordCurrentIconFormKeys.
 	self subscribeToThemeChanges.
-	self activateNotoFontsIfWanted.
+	self activateFontsForTheme: aThemeClass.
 	self installOverridesIfPresent.
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
@@ -200,62 +212,99 @@ ModernMorphic class >> contrastRatioBetween: colorA and: colorB [
 ]
 
 { #category : 'accessing' }
+ModernMorphic class >> availableThemeClasses [
+	"All concrete ModernMorphic theme classes currently loaded in the image (Core + optional theme packages like ModernMorphic-GTK and ModernMorphic-Material3)"
+
+	| extras |
+	extras := ((ModernLightTheme allSubclasses , ModernDarkTheme allSubclasses)
+		           reject: [ :each | each isAbstract ])
+		          asSortedCollection: [ :a :b | a themeName <= b themeName ].
+	^ { ModernLightTheme. ModernDarkTheme } , extras asArray
+]
+
+{ #category : 'accessing' }
+ModernMorphic class >> availableThemeModes [
+
+	^ (self availableThemeClasses collect: [ :each |
+		   each themeName -> each modeSymbol ]) , { ('Stock Pharo' -> #stock) }
+]
+
+{ #category : 'accessing' }
 ModernMorphic class >> currentMode [
 
-	self isAdwaitaLight ifTrue: [ ^ #adwaitaLight ].
-	self isDark ifTrue: [ ^ #dark ].
-	self isLight ifTrue: [ ^ #light ].
+	| cls |
+	cls := UITheme current class.
+	(self isModernThemeClass: cls) ifTrue: [ ^ cls modeSymbol ].
 	^ #stock
 ]
 
 { #category : 'accessing' }
 ModernMorphic class >> currentMode: aSymbol [
 
-	aSymbol = #adwaitaLight ifTrue: [ ^ self installAdwaitaLight ].
-	aSymbol = #dark ifTrue: [ ^ self installDark ].
-	aSymbol = #light ifTrue: [ ^ self installLight ].
-	aSymbol = #stock ifTrue: [ ^ self uninstall ]
+	| match |
+	aSymbol = #stock ifTrue: [ ^ self uninstall ].
+	match := self availableThemeClasses
+		         detect: [ :each | each modeSymbol = aSymbol ]
+		         ifNone: [ nil ].
+	match ifNotNil: [ ^ self activateThemeClass: match ]
 ]
 
 { #category : 'drawing - tabs' }
 ModernMorphic class >> drawModernTabMorph: aTabMorph on: aCanvas [
-	"Flat axis-aligned replacement for Calypso's non-Spec2 TabMorph>>#drawOn: (zero diagonal polygon lines, zero ScalingCanvas 1x WarpBlt fallback); draws Libadwaita rounded pill tabs when an Adwaita theme is active"
+	"Flat axis-aligned replacement for Calypso's non-Spec2 TabMorph>>#drawOn: (zero diagonal polygon lines, zero ScalingCanvas 1x WarpBlt fallback); delegates pill tabs vs accent indicator geometry polymorphically to the active UITheme"
 
-	| rect theme isSelected isAdwaita fill border accent accentHeight sep |
+	| rect theme isSelected usesPill fill border accent accentHeight accentInset sep |
 	rect := aTabMorph bounds.
 	(rect width <= 0 or: [ rect height <= 0 ]) ifTrue: [ ^ self ].
 	theme := aTabMorph theme.
 	isSelected := [ aTabMorph selected ]
 		              on: Error
 		              do: [ :e | false ].
-	isAdwaita := (theme respondsTo: #isAdwaitaTheme) and: [ theme isAdwaitaTheme ].
+	usesPill := (theme respondsTo: #usesPillTabs) and: [ theme usesPillTabs ].
 	border := theme borderColor.
 	sep := (1 * theme displayScaleFactor) rounded max: 1.
-	isAdwaita ifTrue: [
+	usesPill ifTrue: [
 		aCanvas fillRectangle: rect color: theme windowColor.
 		aCanvas
 			fillRectangle: (rect left @ (rect bottom - sep) corner: rect right @ rect bottom)
 			color: border.
 		isSelected ifTrue: [
-			| pillRect |
+			| pillRect pillFill pillRadius |
 			pillRect := rect insetBy: ((3 * theme displayScaleFactor) rounded max: 2) @ ((3 * theme displayScaleFactor) rounded max: 2).
+			pillFill := (theme respondsTo: #pillTabFillColor)
+				            ifTrue: [ theme pillTabFillColor ]
+				            ifFalse: [ Color fromHexString: 'E6E6E6' ].
+			pillRadius := (theme respondsTo: #pillTabCornerRadius)
+				              ifTrue: [ theme pillTabCornerRadius ]
+				              ifFalse: [ 6 ].
 			(pillRect width > 4 and: [ pillRect height > 4 ]) ifTrue: [
 				ModernCairoStamps
 					drawRoundedBox: pillRect
-					radius: 6
-					fillColor: (Color fromHexString: 'E6E6E6')
+					radius: pillRadius
+					fillColor: pillFill
 					borderColor: Color transparent
 					borderWidth: 0
 					on: aCanvas ] ].
 		^ self ].
 	isSelected
 		ifTrue: [
+			| barLeft barRight |
 			fill := theme backgroundColor.
 			aCanvas fillRectangle: rect color: fill.
 			accent := theme baseSelectionColor.
-			accentHeight := (2 * theme displayScaleFactor) rounded max: 2.
+			accentHeight := (((theme respondsTo: #activeTabIndicatorHeight)
+				                  ifTrue: [ theme activeTabIndicatorHeight ]
+				                  ifFalse: [ 2 ]) * theme displayScaleFactor) rounded max: 2.
+			accentInset := (((theme respondsTo: #activeTabIndicatorInset)
+				                 ifTrue: [ theme activeTabIndicatorInset ]
+				                 ifFalse: [ 0 ]) * theme displayScaleFactor) rounded max: 0.
+			barLeft := rect left + accentInset.
+			barRight := rect right - accentInset.
+			barRight <= barLeft ifTrue: [
+				barLeft := rect left.
+				barRight := rect right ].
 			aCanvas
-				fillRectangle: (rect left @ (rect bottom - accentHeight) corner: rect right @ rect bottom)
+				fillRectangle: (barLeft @ (rect bottom - accentHeight) corner: barRight @ rect bottom)
 				color: accent ]
 		ifFalse: [
 			fill := theme windowColor.
@@ -291,14 +340,6 @@ ModernMorphic class >> install [
 ]
 
 { #category : 'installing' }
-ModernMorphic class >> installAdwaitaLight [
-	"Install Modern Adwaita Light (GTK4 / GNOME Libadwaita Light), Noto fonts, Material Symbols icons, and SHA-256 guarded HiDPI overrides"
-
-	<script>
-	^ self activateThemeClass: ModernAdwaitaLightTheme
-]
-
-{ #category : 'installing' }
 ModernMorphic class >> installDark [
 	"Install Modern Dark theme, Noto fonts (when available), and SHA-256 guarded HiDPI overrides"
 
@@ -328,15 +369,9 @@ ModernMorphic class >> isActivatingTheme [
 ]
 
 { #category : 'testing' }
-ModernMorphic class >> isAdwaitaLight [
-
-	^ UITheme current isKindOf: ModernAdwaitaLightTheme
-]
-
-{ #category : 'testing' }
 ModernMorphic class >> isDark [
 
-	^ UITheme current isKindOf: ModernDarkTheme
+	^ UITheme current class == ModernDarkTheme
 ]
 
 { #category : 'testing' }
@@ -348,7 +383,7 @@ ModernMorphic class >> isInstalled [
 { #category : 'testing' }
 ModernMorphic class >> isLight [
 
-	^ (UITheme current isKindOf: ModernLightTheme) and: [ self isAdwaitaLight not ]
+	^ UITheme current class == ModernLightTheme
 ]
 
 { #category : 'testing' }
@@ -360,26 +395,24 @@ ModernMorphic class >> isModernThemeClass: aClass [
 
 { #category : 'private' }
 ModernMorphic class >> materialIconsColorForTheme: aTheme [
-	"Use warm GNOME symbolic ink in Adwaita Light, Color gray in Modern Light, and follow UITheme textColor (#C0CAF5) in Modern Dark"
+	"Delegate icon ink color polymorphically to the active theme (nil means follow UITheme textColor)"
 
+	(aTheme respondsTo: #materialIconsColor) ifTrue: [ ^ aTheme materialIconsColor ].
 	aTheme isDarkTheme ifTrue: [ ^ nil ].
-	((aTheme respondsTo: #isAdwaitaTheme) and: [ aTheme isAdwaitaTheme ]) ifTrue: [
-		^ Color fromHexString: '4A4A4F' ].
 	^ Color gray
 ]
 
 { #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
-	"Keep overrides, MaterialSymbolsThemeIcons, Noto fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
+	"Keep overrides, MaterialSymbolsThemeIcons, preferred fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
 	refreshing == true ifTrue: [ ^ self ].
 	ModernCairoStamps flushCache.
 	ModernIconScaleRegistry reset.
 	(self isModernThemeClass: UITheme current class)
 		ifTrue: [
-			installed == true ifFalse: [
-				self activateNotoFontsIfWanted.
-				self installOverridesIfPresent ].
+			self activateFontsForTheme: UITheme current class.
+			installed == true ifFalse: [ self installOverridesIfPresent ].
 			self activateMaterialIconsIfWanted.
 			installed := true.
 			ModernIconScaleRegistry reset.
@@ -897,12 +930,8 @@ ModernMorphic class >> settingsOn: aBuilder [
 			(aBuilder pickOne: #currentMode)
 				target: self;
 				label: 'Theme mode';
-				domainValues: {
-						('Modern Adwaita Light (GTK4)' -> #adwaitaLight).
-						('Modern Light' -> #light).
-						('Modern Dark' -> #dark).
-						('Stock Pharo' -> #stock) };
-				description: 'Switch between Modern Adwaita Light (GTK4), Modern Light, Modern Dark, and stock Pharo theme with live open-window refresh'.
+				domainValues: self availableThemeModes;
+				description: 'Switch between loaded Modern Morphic themes (Modern Light, Modern Dark, GTK4 Adwaita Light, Google Material 3 Light) and stock Pharo with live open-window refresh'.
 			iconsSetting := aBuilder setting: #useMaterialIcons.
 			iconsSetting target: self.
 			self setDefault: true onSetting: iconsSetting.

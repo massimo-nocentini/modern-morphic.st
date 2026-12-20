@@ -33,9 +33,63 @@ ModernLightTheme class >> isAbstract [
 ]
 
 { #category : 'accessing' }
+ModernLightTheme class >> modeSymbol [
+
+	^ #light
+]
+
+{ #category : 'accessing' }
 ModernLightTheme class >> themeName [
 
 	^ 'Modern Light'
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> activeTabIndicatorHeight [
+
+	^ 2
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> activeTabIndicatorInset [
+
+	^ 0
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> materialIconsColor [
+
+	^ Color gray
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> modeSymbol [
+
+	^ self class modeSymbol
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> pillTabCornerRadius [
+
+	^ 6
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> pillTabFillColor [
+
+	^ Color fromHexString: 'E6E6E6'
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> preferredFontSetNames [
+
+	^ #( #NotoSansFonts #GoogleSans #GoogleSansFonts )
+]
+
+{ #category : 'testing' }
+ModernLightTheme >> usesPillTabs [
+
+	^ false
 ]
 
 { #category : 'border-styles-buttons' }

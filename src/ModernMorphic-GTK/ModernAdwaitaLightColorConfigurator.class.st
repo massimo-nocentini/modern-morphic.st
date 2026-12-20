@@ -10,8 +10,8 @@ I configure the GTK4 / GNOME Libadwaita Light semantic palette of `ModernAdwaita
 Class {
 	#name : 'ModernAdwaitaLightColorConfigurator',
 	#superclass : 'ModernLightColorConfigurator',
-	#category : 'ModernMorphic-Core',
-	#package : 'ModernMorphic-Core'
+	#category : 'ModernMorphic-GTK',
+	#package : 'ModernMorphic-GTK'
 }
 
 { #category : 'colors' }

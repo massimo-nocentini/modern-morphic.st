@@ -33,9 +33,64 @@ ModernDarkTheme class >> isAbstract [
 ]
 
 { #category : 'accessing' }
+ModernDarkTheme class >> modeSymbol [
+
+	^ #dark
+]
+
+{ #category : 'accessing' }
 ModernDarkTheme class >> themeName [
 
 	^ 'Modern Dark'
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> activeTabIndicatorHeight [
+
+	^ 2
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> activeTabIndicatorInset [
+
+	^ 0
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> materialIconsColor [
+	"nil instructs MaterialSymbolsThemeIcons to follow UITheme textColor (#C0CAF5)"
+
+	^ nil
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> modeSymbol [
+
+	^ self class modeSymbol
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> pillTabCornerRadius [
+
+	^ 6
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> pillTabFillColor [
+
+	^ Color fromHexString: '2F3549'
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> preferredFontSetNames [
+
+	^ #( #NotoSansFonts #GoogleSans #GoogleSansFonts )
+]
+
+{ #category : 'testing' }
+ModernDarkTheme >> usesPillTabs [
+
+	^ false
 ]
 
 { #category : 'border-styles-buttons' }

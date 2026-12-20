@@ -1131,7 +1131,7 @@ ModernCairoStamps class >> renderWindowControlCairoKind: kind state: state size:
 	| surface bg fg c r sw glyphPath |
 	surface := AthensCairoSurface extent: px @ px.
 	c := px / 2.0.
-	r := style = #adwaita
+	r := (style = #adwaita or: [ style = #material3 ])
 		     ifTrue: [ px * 0.44 ]
 		     ifFalse: [ px * 0.42 ].
 	sw := (px * 0.088) max: 1.35.
@@ -1242,7 +1242,7 @@ ModernCairoStamps class >> renderWindowControlFallbackKind: kind state: state si
 		      isDark: isDark
 		      style: style.
 	c := px / 2.0.
-	r := style = #adwaita
+	r := (style = #adwaita or: [ style = #material3 ])
 		     ifTrue: [ px * 0.44 ]
 		     ifFalse: [ px * 0.42 ].
 	sw := (px * 0.088) max: 1.35.
@@ -1413,6 +1413,13 @@ ModernCairoStamps class >> windowControlBackgroundKind: kind state: state isDark
 		state = #over ifTrue: [ ^ Color fromHexString: 'D0D0CD' ].
 		state = #passive ifTrue: [ ^ Color fromHexString: 'DFDFDD' ].
 		^ Color fromHexString: 'E1E1DF' ].
+	style = #material3 ifTrue: [
+		state = #over ifTrue: [
+			^ kind = #close
+				  ifTrue: [ Color fromHexString: 'F9DEDC' ]
+				  ifFalse: [ Color fromHexString: 'D3E3FD' ] ].
+		state = #passive ifTrue: [ ^ Color fromHexString: 'E3E8F2' ].
+		^ Color fromHexString: 'E3EAF6' ].
 	state = #over ifFalse: [ ^ Color transparent ].
 	kind = #close ifTrue: [ ^ Color fromHexString: 'CF222E' ].
 	^ isDark
@@ -1437,6 +1444,11 @@ ModernCairoStamps class >> windowControlForegroundKind: kind state: state isDark
 		state = #over ifTrue: [ ^ Color fromHexString: '242424' ].
 		state = #passive ifTrue: [ ^ (Color fromHexString: '77767B') alpha: 0.55 ].
 		^ Color fromHexString: '2E2E2E' ].
+	style = #material3 ifTrue: [
+		(state = #over and: [ kind = #close ]) ifTrue: [ ^ Color fromHexString: 'B3261E' ].
+		state = #over ifTrue: [ ^ Color fromHexString: '041E49' ].
+		state = #passive ifTrue: [ ^ (Color fromHexString: '444746') alpha: 0.50 ].
+		^ Color fromHexString: '444746' ].
 	(state = #over and: [ kind = #close ]) ifTrue: [ ^ Color white ].
 	state = #over ifTrue: [
 		^ isDark
@@ -1498,24 +1510,31 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelected size: px isDark: isDark style: style [
 
-	| surface accent bg border checkFg c isAdwaita |
+	| surface accent bg border checkFg c isAdwaita isM3 |
 	surface := AthensCairoSurface extent: px @ px.
 	isAdwaita := style = #adwaita.
+	isM3 := style = #material3.
 	accent := isAdwaita
 		          ifTrue: [ Color fromHexString: '3584E4' ]
 		          ifFalse: [
-			          isDark
-				          ifTrue: [ Color fromHexString: '7AA2F7' ]
-				          ifFalse: [ Color fromHexString: '0969DA' ] ].
+			          isM3
+				          ifTrue: [ Color fromHexString: '0B57D0' ]
+				          ifFalse: [
+					          isDark
+						          ifTrue: [ Color fromHexString: '7AA2F7' ]
+						          ifFalse: [ Color fromHexString: '0969DA' ] ] ].
 	bg := isDark
 		      ifTrue: [ Color fromHexString: '1A1B26' ]
 		      ifFalse: [ Color white ].
 	border := isAdwaita
 		          ifTrue: [ Color fromHexString: '9A9996' ]
 		          ifFalse: [
-			          isDark
-				          ifTrue: [ Color fromHexString: '565F89' ]
-				          ifFalse: [ Color fromHexString: '8C959F' ] ].
+			          isM3
+				          ifTrue: [ Color fromHexString: '747775' ]
+				          ifFalse: [
+					          isDark
+						          ifTrue: [ Color fromHexString: '565F89' ]
+						          ifFalse: [ Color fromHexString: '8C959F' ] ] ].
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
@@ -1624,24 +1643,31 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSelected size: px isDark: isDark style: style [
 	"Pure-Form SDF fallback for checkboxes and radio buttons (straight ARGB32 for Rule 24 ImageFillStyle)"
 
-	| form accent bg border checkFg c bw isAdwaita |
+	| form accent bg border checkFg c bw isAdwaita isM3 |
 	form := Form extent: px @ px depth: 32.
 	isAdwaita := style = #adwaita.
+	isM3 := style = #material3.
 	accent := isAdwaita
 		          ifTrue: [ Color fromHexString: '3584E4' ]
 		          ifFalse: [
-			          isDark
-				          ifTrue: [ Color fromHexString: '7AA2F7' ]
-				          ifFalse: [ Color fromHexString: '0969DA' ] ].
+			          isM3
+				          ifTrue: [ Color fromHexString: '0B57D0' ]
+				          ifFalse: [
+					          isDark
+						          ifTrue: [ Color fromHexString: '7AA2F7' ]
+						          ifFalse: [ Color fromHexString: '0969DA' ] ] ].
 	bg := isDark
 		      ifTrue: [ Color fromHexString: '1A1B26' ]
 		      ifFalse: [ Color white ].
 	border := isAdwaita
 		          ifTrue: [ Color fromHexString: '9A9996' ]
 		          ifFalse: [
-			          isDark
-				          ifTrue: [ Color fromHexString: '565F89' ]
-				          ifFalse: [ Color fromHexString: '8C959F' ] ].
+			          isM3
+				          ifTrue: [ Color fromHexString: '747775' ]
+				          ifFalse: [
+					          isDark
+						          ifTrue: [ Color fromHexString: '565F89' ]
+						          ifFalse: [ Color fromHexString: '8C959F' ] ] ].
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
@@ -1766,13 +1792,19 @@ ModernCairoStamps class >> renderChoiceControlKind: kind selected: isSelected si
 
 { #category : 'stamps - window controls' }
 ModernCairoStamps class >> switchControlFormSetSelected: isSelected isDark: isDark [
-	"Answer a cached multi-scale FormSet (28x16 @ 1x .. 70x40 @ 2.5x) for GTK4 / Libadwaita pill toggle switches, un-premultiplied once for Morphic ImageFillStyle"
+
+	^ self switchControlFormSetSelected: isSelected isDark: isDark style: #adwaita
+]
+
+{ #category : 'stamps - window controls' }
+ModernCairoStamps class >> switchControlFormSetSelected: isSelected isDark: isDark style: style [
+	"Answer a cached multi-scale FormSet (28x16 @ 1x .. 70x40 @ 2.5x) for GTK4 (#adwaita) or Material 3 (#material3) pill toggle switches, un-premultiplied once for Morphic ImageFillStyle"
 
 	| key |
 	key := {
 		       #switchControlFormSet.
 		       100.
-		       isSelected.
+		       { isSelected. style }.
 		       isDark.
 		       self currentThemeKey }.
 	^ self atKey: key ifAbsentPut: [
@@ -1782,59 +1814,129 @@ ModernCairoStamps class >> switchControlFormSetSelected: isSelected isDark: isDa
 				           renderSwitchControlSelected: isSelected
 				           width: (28 * s) rounded
 				           height: (16 * s) rounded
-				           isDark: isDark ].
+				           isDark: isDark
+				           style: style ].
 		  FormSet extent: 28 @ 16 depth: 32 forms: forms ]
 ]
 
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w height: h isDark: isDark [
 
-	| surface trackBg trackBorder knobFill shadowColor pad trackRect trackR knobR cy kx |
+	^ self
+		  renderSwitchControlCairoSelected: isSelected
+		  width: w
+		  height: h
+		  isDark: isDark
+		  style: #adwaita
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> switchPaletteSelected: isSelected isDark: isDark style: style [
+	"Answer { trackBg. trackBorder. knobFill. checkColor. shadowAlpha. borderWidthRatio. knobRadiusRatio }"
+
+	style = #material3 ifTrue: [
+		^ {
+			  (isSelected
+				   ifTrue: [ Color fromHexString: '0B57D0' ]
+				   ifFalse: [
+					   isDark
+						   ifTrue: [ Color fromHexString: '36343B' ]
+						   ifFalse: [ Color fromHexString: 'E1E3E1' ] ]).
+			  (isSelected
+				   ifTrue: [ Color transparent ]
+				   ifFalse: [ Color fromHexString: '747775' ]).
+			  (isSelected
+				   ifTrue: [ Color white ]
+				   ifFalse: [ Color fromHexString: '747775' ]).
+			  (Color fromHexString: '0B57D0').
+			  (isSelected ifTrue: [ 0.16 ] ifFalse: [ 0.0 ]).
+			  0.095.
+			  (isSelected ifTrue: [ 0.78 ] ifFalse: [ 0.54 ]) } ].
+	^ {
+		  (isSelected
+			   ifTrue: [ Color fromHexString: '3584E4' ]
+			   ifFalse: [
+				   isDark
+					   ifTrue: [ Color fromHexString: '4A4A52' ]
+					   ifFalse: [ Color fromHexString: 'CECECC' ] ]).
+		  (isSelected
+			   ifTrue: [ Color transparent ]
+			   ifFalse: [ Color fromHexString: 'B8B8B5' ]).
+		  Color white.
+		  Color transparent.
+		  0.22.
+		  0.05.
+		  0.78 }
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> roundedBoxDistanceX: dx y: dy halfWidth: halfW halfHeight: halfH radius: r [
+
+	| qx qy |
+	qx := dx abs - (halfW - r).
+	qy := dy abs - (halfH - r).
+	^ ((qx max: 0.0) squared + (qy max: 0.0) squared) sqrt
+	  + ((qx max: qy) min: 0.0) - r
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> switchCheckmarkDistanceX: dx y: dy knobRadius: r [
+
+	^ (self
+		   segmentDistanceX: dx
+		   y: dy
+		   x1: r * -0.45
+		   y1: r * 0.04
+		   x2: r * -0.12
+		   y2: r * 0.36) min: (self
+			   segmentDistanceX: dx
+			   y: dy
+			   x1: r * -0.12
+			   y1: r * 0.36
+			   x2: r * 0.48
+			   y2: r * -0.32)
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w height: h isDark: isDark style: style [
+
+	| surface pal pad trackRect trackR knobR cy kx bw |
 	surface := AthensCairoSurface extent: w @ h.
-	trackBg := isSelected
-		           ifTrue: [ Color fromHexString: '3584E4' ]
-		           ifFalse: [
-			           isDark
-				           ifTrue: [ Color fromHexString: '4A4A52' ]
-				           ifFalse: [ Color fromHexString: 'CECECC' ] ].
-	trackBorder := isSelected
-		               ifTrue: [ Color transparent ]
-		               ifFalse: [ Color fromHexString: 'B8B8B5' ].
-	knobFill := Color white.
-	shadowColor := Color black alpha: 0.22.
+	pal := self switchPaletteSelected: isSelected isDark: isDark style: style.
+	bw := (h * (pal at: 6)) max: (style = #material3 ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
 	pad := (h * 0.0625) max: 1.0.
 	trackRect := pad @ pad extent: (w - (pad * 2.0)) @ (h - (pad * 2.0)).
 	trackR := trackRect height / 2.0.
-	knobR := trackR * 0.78.
+	knobR := trackR * (pal at: 7).
 	cy := h / 2.0.
 	kx := isSelected
 		      ifTrue: [ trackRect right - trackR ]
 		      ifFalse: [ trackRect left + trackR ].
 	surface drawDuring: [ :canvas |
-		| stroke bw |
+		| stroke |
 		canvas surface clear.
-		canvas setPaint: trackBg.
+		canvas setPaint: (pal at: 1).
 		canvas drawShape: (self cairoRoundedPathOn: surface rect: trackRect radius: trackR).
-		trackBorder isTransparent ifFalse: [
-			bw := (h * 0.05) max: 0.85.
-			stroke := canvas setStrokePaint: trackBorder.
+		(pal at: 2) isTransparent ifFalse: [
+			stroke := canvas setStrokePaint: (pal at: 2).
 			stroke width: bw.
 			canvas drawShape: (self
 					 cairoRoundedPathOn: surface
 					 rect: (trackRect insetBy: bw / 2.0)
 					 radius: ((trackR - (bw / 2.0)) max: 0.0)) ].
-		canvas setPaint: shadowColor.
-		canvas drawShape: (surface createPath: [ :b |
-				 b
-					 absolute;
-					 moveToX: kx + knobR Y: cy + ((h * 0.04) max: 0.6);
-					 arcCenterX: kx
-					 centerY: cy + ((h * 0.04) max: 0.6)
-					 radius: knobR
-					 startAngle: 0.0
-					 endAngle: Float twoPi;
-					 close ]).
-		canvas setPaint: knobFill.
+		(pal at: 5) > 0.0 ifTrue: [
+			canvas setPaint: (Color black alpha: (pal at: 5)).
+			canvas drawShape: (surface createPath: [ :b |
+					 b
+						 absolute;
+						 moveToX: kx + knobR Y: cy + ((h * 0.04) max: 0.6);
+						 arcCenterX: kx
+						 centerY: cy + ((h * 0.04) max: 0.6)
+						 radius: knobR
+						 startAngle: 0.0
+						 endAngle: Float twoPi;
+						 close ]) ].
+		canvas setPaint: (pal at: 3).
 		canvas drawShape: (surface createPath: [ :b |
 				 b
 					 absolute;
@@ -1844,82 +1946,140 @@ ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w
 					 radius: knobR
 					 startAngle: 0.0
 					 endAngle: Float twoPi;
-					 close ]) ].
+					 close ]).
+		(style = #material3 and: [ isSelected ]) ifTrue: [
+			stroke := canvas setStrokePaint: (pal at: 4).
+			stroke
+				width: ((h * 0.095) max: 1.3);
+				capRound;
+				joinRound.
+			canvas drawShape: (surface createPath: [ :b |
+					 b
+						 absolute;
+						 moveToX: kx - (knobR * 0.45) Y: cy + (knobR * 0.04);
+						 lineToX: kx - (knobR * 0.12) Y: cy + (knobR * 0.36);
+						 lineToX: kx + (knobR * 0.48) Y: cy - (knobR * 0.32) ]) ] ].
 	^ self unpremultiplyForm: (self copySurfaceToForm: surface)
 ]
 
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width: w height: h isDark: isDark [
-	"Pure-Form SDF fallback for GTK4 / Libadwaita pill toggle switch (straight ARGB32)"
 
-	| form trackBg trackBorder knobFill pad halfW halfH cx cy trackR knobR kx shY bw |
+	^ self
+		  renderSwitchControlFallbackSelected: isSelected
+		  width: w
+		  height: h
+		  isDark: isDark
+		  style: #adwaita
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width: w height: h isDark: isDark style: style [
+	"Pure-Form SDF fallback for GTK4 (#adwaita) and Material 3 (#material3) pill toggle switches (straight ARGB32)"
+
+	| form pal pad halfW halfH cx cy trackR knobR kx shY bw chkHalf drawCheck |
 	form := Form extent: w @ h depth: 32.
-	trackBg := isSelected
-		           ifTrue: [ Color fromHexString: '3584E4' ]
-		           ifFalse: [
-			           isDark
-				           ifTrue: [ Color fromHexString: '4A4A52' ]
-				           ifFalse: [ Color fromHexString: 'CECECC' ] ].
-	trackBorder := isSelected
-		               ifTrue: [ Color transparent ]
-		               ifFalse: [ Color fromHexString: 'B8B8B5' ].
-	knobFill := Color white.
+	pal := self switchPaletteSelected: isSelected isDark: isDark style: style.
 	pad := (h * 0.0625) max: 1.0.
 	cx := w / 2.0.
 	cy := h / 2.0.
 	halfW := (w - (pad * 2.0)) / 2.0.
 	halfH := (h - (pad * 2.0)) / 2.0.
 	trackR := halfH.
-	knobR := trackR * 0.78.
+	knobR := trackR * (pal at: 7).
 	kx := isSelected
 		      ifTrue: [ cx + halfW - trackR ]
 		      ifFalse: [ cx - halfW + trackR ].
 	shY := cy + ((h * 0.04) max: 0.6).
-	bw := (h * 0.05) max: 0.85.
+	bw := (h * (pal at: 6)) max: (style = #material3 ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
+	chkHalf := ((h * 0.095) max: 1.3) / 2.0.
+	drawCheck := style = #material3 and: [ isSelected ].
 	0 to: h - 1 do: [ :y |
 		0 to: w - 1 do: [ :x |
-			| pxC pyC qx qy dist outerCov outR outG outB outA |
-			pxC := x + 0.5.
-			pyC := y + 0.5.
-			qx := (pxC - cx) abs - (halfW - trackR).
-			qy := (pyC - cy) abs - (halfH - trackR).
-			dist := ((qx max: 0.0) squared + (qy max: 0.0) squared) sqrt
-			        + ((qx max: qy) min: 0.0) - trackR.
-			outerCov := ((0.5 - dist) min: 1.0) max: 0.0.
-			outerCov > 0.002 ifTrue: [
-				| shDist shCov knobDist knobCov bMix |
-				outA := outerCov.
-				outR := trackBg red.
-				outG := trackBg green.
-				outB := trackBg blue.
-				trackBorder isTransparent ifFalse: [
-					bMix := 1.0 - (((0.5 - (dist + bw)) min: 1.0) max: 0.0).
-					outR := trackBorder red * bMix + (outR * (1.0 - bMix)).
-					outG := trackBorder green * bMix + (outG * (1.0 - bMix)).
-					outB := trackBorder blue * bMix + (outB * (1.0 - bMix)) ].
-				shDist := ((pxC - kx) squared + (pyC - shY) squared) sqrt - knobR.
-				shCov := (((0.5 - shDist) min: 1.0) max: 0.0) * 0.22.
-				shCov > 0.0 ifTrue: [
-					outR := outR * (1.0 - shCov).
-					outG := outG * (1.0 - shCov).
-					outB := outB * (1.0 - shCov) ].
-				knobDist := ((pxC - kx) squared + (pyC - cy) squared) sqrt - knobR.
-				knobCov := ((0.5 - knobDist) min: 1.0) max: 0.0.
-				knobCov > 0.0 ifTrue: [
-					outR := knobFill red * knobCov + (outR * (1.0 - knobCov)).
-					outG := knobFill green * knobCov + (outG * (1.0 - knobCov)).
-					outB := knobFill blue * knobCov + (outB * (1.0 - knobCov)) ].
+			| dist cov rgb |
+			dist := self
+				        roundedBoxDistanceX: x + 0.5 - cx
+				        y: y + 0.5 - cy
+				        halfWidth: halfW
+				        halfHeight: halfH
+				        radius: trackR.
+			cov := ((0.5 - dist) min: 1.0) max: 0.0.
+			cov > 0.002 ifTrue: [
+				rgb := self
+					       switchFallbackColorAtX: x + 0.5
+					       y: y + 0.5
+					       dist: dist
+					       palette: pal
+					       bw: bw
+					       kx: kx
+					       cy: cy
+					       shY: shY
+					       knobR: knobR
+					       drawCheck: drawCheck
+					       chkHalf: chkHalf.
 				form
 					pixelValueAt: x @ y
-					put: (((outA * 255.0) rounded min: 255) bitShift: 24)
-						+ (((outR * 255.0) rounded min: 255) bitShift: 16)
-						+ (((outG * 255.0) rounded min: 255) bitShift: 8)
-						+ ((outB * 255.0) rounded min: 255) ] ] ].
+					put: (((cov * 255.0) rounded min: 255) bitShift: 24)
+						+ (((rgb first * 255.0) rounded min: 255) bitShift: 16)
+						+ (((rgb second * 255.0) rounded min: 255) bitShift: 8)
+						+ ((rgb third * 255.0) rounded min: 255) ] ] ].
 	^ form
 ]
 
 { #category : 'private - choice controls' }
+ModernCairoStamps class >> switchFallbackColorAtX: pxC y: pyC dist: dist palette: pal bw: bw kx: kx cy: cy shY: shY knobR: knobR drawCheck: drawCheck chkHalf: chkHalf [
+
+	| trackBg trackBorder knobFill checkColor shAlpha outR outG outB knobCov |
+	trackBg := pal at: 1.
+	trackBorder := pal at: 2.
+	knobFill := pal at: 3.
+	checkColor := pal at: 4.
+	shAlpha := pal at: 5.
+	outR := trackBg red.
+	outG := trackBg green.
+	outB := trackBg blue.
+	trackBorder isTransparent ifFalse: [
+		| bMix |
+		bMix := 1.0 - (((0.5 - (dist + bw)) min: 1.0) max: 0.0).
+		outR := trackBorder red * bMix + (outR * (1.0 - bMix)).
+		outG := trackBorder green * bMix + (outG * (1.0 - bMix)).
+		outB := trackBorder blue * bMix + (outB * (1.0 - bMix)) ].
+	shAlpha > 0.0 ifTrue: [
+		| shCov |
+		shCov := (((0.5 - ((((pxC - kx) squared + (pyC - shY) squared) sqrt) - knobR)) min: 1.0) max: 0.0) * shAlpha.
+		shCov > 0.0 ifTrue: [
+			outR := outR * (1.0 - shCov).
+			outG := outG * (1.0 - shCov).
+			outB := outB * (1.0 - shCov) ] ].
+	knobCov := ((0.5 - ((((pxC - kx) squared + (pyC - cy) squared) sqrt) - knobR)) min: 1.0) max: 0.0.
+	knobCov > 0.0 ifTrue: [
+		outR := knobFill red * knobCov + (outR * (1.0 - knobCov)).
+		outG := knobFill green * knobCov + (outG * (1.0 - knobCov)).
+		outB := knobFill blue * knobCov + (outB * (1.0 - knobCov)) ].
+	(drawCheck and: [ knobCov > 0.0 ]) ifTrue: [
+		| chkCov |
+		chkCov := (((chkHalf + 0.5 - (self switchCheckmarkDistanceX: pxC - kx y: pyC - cy knobRadius: knobR))
+			            min: 1.0) max: 0.0) * knobCov.
+		chkCov > 0.0 ifTrue: [
+			outR := checkColor red * chkCov + (outR * (1.0 - chkCov)).
+			outG := checkColor green * chkCov + (outG * (1.0 - chkCov)).
+			outB := checkColor blue * chkCov + (outB * (1.0 - chkCov)) ] ].
+	^ { outR. outG. outB }
+]
+
+{ #category : 'private - choice controls' }
 ModernCairoStamps class >> renderSwitchControlSelected: isSelected width: w height: h isDark: isDark [
+
+	^ self
+		  renderSwitchControlSelected: isSelected
+		  width: w
+		  height: h
+		  isDark: isDark
+		  style: #adwaita
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlSelected: isSelected width: w height: h isDark: isDark style: style [
 
 	self isCairoAvailable ifTrue: [
 		[
@@ -1927,7 +2087,8 @@ ModernCairoStamps class >> renderSwitchControlSelected: isSelected width: w heig
 			  renderSwitchControlCairoSelected: isSelected
 			  width: w
 			  height: h
-			  isDark: isDark ]
+			  isDark: isDark
+			  style: style ]
 			on: Error
 			do: [ :e | "fall through to pure-Form fallback" ] ].
 	^ self
@@ -1935,6 +2096,7 @@ ModernCairoStamps class >> renderSwitchControlSelected: isSelected width: w heig
 		  width: w
 		  height: h
 		  isDark: isDark
+		  style: style
 ]
 
 { #category : 'stamps - window controls' }
