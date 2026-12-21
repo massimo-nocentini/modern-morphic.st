@@ -334,6 +334,75 @@ ModernThemeChrome class >> taskbarItemLabelInsetIn: aTheme [
 	^ ((6 * scale) rounded max: 5) @ ((3 * scale) rounded max: 2)
 ]
 
+{ #category : 'buttons' }
+ModernThemeChrome class >> normalizeToolbarIconFor: aButton [
+	"Center-pad sub-16x16 icons (such as #smallDoIt / #glamorousGo 13x13) on top-icon SpToolbarButtonMorphs onto a 16x16 logical canvas so every toolbar button's icon center and label baseline align cleanly"
+
+	| icon padded |
+	aButton class name = #SpToolbarButtonMorph ifFalse: [ ^ self ].
+	aButton iconPosition == #top ifFalse: [ ^ self ].
+	icon := aButton icon.
+	icon ifNil: [ ^ self ].
+	padded := self padIcon: icon toMinExtent: 16 @ 16.
+	padded == icon ifFalse: [ aButton icon: padded ]
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> padForm: aForm toExtent: targetExtent [
+
+	| padded offset |
+	(aForm width >= targetExtent x and: [ aForm height >= targetExtent y ])
+		ifTrue: [ ^ aForm ].
+	padded := Form
+		          extent: (aForm width max: targetExtent x)
+				          @ (aForm height max: targetExtent y)
+		          depth: 32.
+	offset := (padded width - aForm width) // 2
+	          @ ((padded height - aForm height) // 2).
+	padded
+		copyBits: aForm boundingBox
+		from: aForm
+		at: offset
+		clippingBox: padded boundingBox
+		rule: Form over
+		fillColor: nil.
+	^ padded
+]
+
+{ #category : 'buttons' }
+ModernThemeChrome class >> padIcon: anIcon toMinExtent: minExtent [
+
+	| targetExtent |
+	(anIcon isKindOf: FormSet) ifTrue: [
+		| paddedForms |
+		(anIcon extent x >= minExtent x and: [ anIcon extent y >= minExtent y ])
+			ifTrue: [ ^ anIcon ].
+		targetExtent := (anIcon extent x max: minExtent x)
+		                @ (anIcon extent y max: minExtent y).
+		paddedForms := anIcon forms collect: [ :f |
+			               | scale |
+			               scale := (f width asFloat / (anIcon extent x max: 1)) max: 1.0.
+			               self padForm: f toExtent: (targetExtent * scale) rounded ].
+		^ FormSet extent: targetExtent depth: 32 forms: paddedForms ].
+	anIcon isForm ifTrue: [
+		| padded1x existingFs paddedForms paddedFs |
+		(anIcon width >= minExtent x and: [ anIcon height >= minExtent y ])
+			ifTrue: [ ^ anIcon ].
+		targetExtent := (anIcon width max: minExtent x)
+		                @ (anIcon height max: minExtent y).
+		padded1x := self padForm: anIcon toExtent: targetExtent.
+		existingFs := ModernIconScaleRegistry formSetForForm: anIcon.
+		(existingFs notNil and: [ existingFs forms size > 1 ]) ifTrue: [
+			paddedForms := existingFs forms collect: [ :f |
+				               | scale |
+				               scale := (f width asFloat / (anIcon width max: 1)) max: 1.0.
+				               self padForm: f toExtent: (targetExtent * scale) rounded ].
+			paddedFs := FormSet extent: targetExtent depth: 32 forms: paddedForms.
+			ModernIconScaleRegistry registerForm: padded1x formSet: paddedFs ].
+		^ padded1x ].
+	^ anIcon
+]
+
 { #category : 'taskbar' }
 ModernThemeChrome class >> taskbarItemMouseOverBorderStyleIn: aTheme [
 

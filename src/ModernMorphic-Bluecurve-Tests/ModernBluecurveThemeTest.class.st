@@ -643,6 +643,25 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	self assert: (tbBtn width between: 115 and: 175).
 	self assert: tbBtn height >= 30.
 	self assert: tbBtn clipSubmorphs ] value.
+	(Smalltalk globals at: #SpToolbarButtonMorph ifAbsent: [ nil ]) ifNotNil: [ :tbBtnClass |
+		| smallBtn fullBtn |
+		smallBtn := tbBtnClass new
+			            beIconTop;
+			            icon: (Form extent: 13 @ 13 depth: 32);
+			            label: 'Do it all' font: StandardFonts defaultFont;
+			            extent: 45 @ 34;
+			            yourself.
+		fullBtn := tbBtnClass new
+			           beIconTop;
+			           icon: (Form extent: 16 @ 16 depth: 32);
+			           label: 'Publish' font: StandardFonts defaultFont;
+			           extent: 45 @ 34;
+			           yourself.
+		smallBtn fullBounds.
+		fullBtn fullBounds.
+		self assert: smallBtn icon extent equals: 16 @ 16.
+		self assert: smallBtn labelMorph top equals: fullBtn labelMorph top.
+		self assert: smallBtn labelMorph bottom equals: fullBtn labelMorph bottom ].
 
 	tg := TabGroupMorph new.
 	tg addPage: ((PanelMorph new color: UITheme current windowColor; yourself)

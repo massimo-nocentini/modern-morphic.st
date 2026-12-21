@@ -282,6 +282,13 @@ ModernLightTheme >> modernShadowMarginFor: aWindow [
 	^ ModernThemeChrome modernShadowMarginFor: aWindow in: self
 ]
 
+{ #category : 'morph creation' }
+ModernLightTheme >> buttonLabelFor: aButton [
+
+	ModernThemeChrome normalizeToolbarIconFor: aButton.
+	^ super buttonLabelFor: aButton
+]
+
 { #category : 'defaults' }
 ModernLightTheme >> buttonLabelInsetFor: aButton [
 
