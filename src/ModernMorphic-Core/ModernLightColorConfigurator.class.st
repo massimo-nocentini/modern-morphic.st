@@ -100,8 +100,9 @@ ModernLightColorConfigurator >> caretColor [
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> classExtensionColor [
+	"Render extended classes and extension methods in normal text color (paired with italic emphasis via ModernExtensionTableDecorator instead of purple)"
 
-	^ Color fromHexString: '6639BA'
+	^ self textColor
 ]
 
 { #category : 'colors' }

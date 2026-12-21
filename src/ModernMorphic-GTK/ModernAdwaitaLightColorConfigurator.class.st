@@ -48,7 +48,7 @@ ModernAdwaitaLightColorConfigurator >> buttonColor [
 { #category : 'colors' }
 ModernAdwaitaLightColorConfigurator >> classExtensionColor [
 
-	^ Color fromHexString: '813D9C'
+	^ self textColor
 ]
 
 { #category : 'colors' }

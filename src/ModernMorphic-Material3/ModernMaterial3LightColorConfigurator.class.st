@@ -50,9 +50,8 @@ ModernMaterial3LightColorConfigurator >> buttonColor [
 
 { #category : 'colors' }
 ModernMaterial3LightColorConfigurator >> classExtensionColor [
-	"Material 3 Tertiary Purple"
 
-	^ Color fromHexString: '6750A4'
+	^ self textColor
 ]
 
 { #category : 'colors' }

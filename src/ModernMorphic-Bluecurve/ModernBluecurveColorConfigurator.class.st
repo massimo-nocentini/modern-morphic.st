@@ -2,7 +2,7 @@
 I configure the semantic palette of `ModernBluecurveTheme` dynamically from the active `ModernBluecurveScheme` (`#default`, `#berriesAndCream`, `#gnome`, `#grape`, `#lime`, `#slate`, `#strawberry`, `#tangerine` from `neeeeow/Bluecurve`):
 
 - Classic Red Hat Bluecurve surfaces: `#FFFFFF` (`@theme_base_color`) views, editors, and tables inside `@theme_bg_color` window chrome (`#E6E6E6` in Default), `@prelight_color` hover controls, `@bg_active_color` recessed tabs/active fills, Pharo's default light World background (`#F0F0F0`, untouched across all schemes), and `#FFFFBF` pale-yellow tooltips;
-- Typography & Accessibility: `#000000` (`@theme_text_color`, 21:1 WCAG AAA on `#FFFFFF` and >13:1 AAA on every scheme's `bgColor`), upstream `@insensitive_fg_color` muted ink, `@theme_selected_bg_color` primary scheme accent, scheme-derived `classExtensionColor`, and high-contrast pastel `selectionColor` (>11.5:1 WCAG AAA under `#000000` across all 8 schemes).
+- Typography & Accessibility: `#000000` (`@theme_text_color`, 21:1 WCAG AAA on `#FFFFFF` and >13:1 AAA on every scheme's `bgColor`), upstream `@insensitive_fg_color` muted ink, `@theme_selected_bg_color` primary scheme accent, normal `textColor` for `classExtensionColor` (italicized via `ModernExtensionTableDecorator`), and high-contrast pastel `selectionColor` (>11.5:1 WCAG AAA under `#000000` across all 8 schemes).
 
 License: GNU General Public License v3.0 or later (`LICENSE-bluecurve`, `NOTICE`).
 "
@@ -55,7 +55,7 @@ ModernBluecurveColorConfigurator >> buttonColor [
 { #category : 'colors' }
 ModernBluecurveColorConfigurator >> classExtensionColor [
 
-	^ ModernBluecurveScheme shade: self scheme selectedBgColor factor: 0.78
+	^ self textColor
 ]
 
 { #category : 'colors' }

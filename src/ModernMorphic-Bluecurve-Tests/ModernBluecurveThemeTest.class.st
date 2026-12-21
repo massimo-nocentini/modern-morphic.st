@@ -632,6 +632,7 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	self assert: (UITheme current taskbarItemSelectedBorderStyleFor: nil) width >= 2.
 	self assert: ((UITheme current taskbarItemNormalFillStyleFor: nil) isKindOf: ModernBluecurveBevelFillStyle).
 	self assert: ((UITheme current taskbarItemSelectedMouseOverFillStyleFor: nil) isKindOf: ModernBluecurveBevelFillStyle).
+	self assert: UITheme current classExtensionColor equals: UITheme current textColor.
 	[
 	| tb tbBtn |
 	tb := TaskbarMorph new
@@ -639,8 +640,8 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 		      yourself.
 	tb orderedTasks: { win taskbarTask }.
 	tbBtn := UITheme current newTaskbarButtonIn: tb for: win.
-	self assert: tbBtn width >= 200.
-	self assert: tbBtn height >= 24.
+	self assert: (tbBtn width between: 115 and: 175).
+	self assert: tbBtn height >= 30.
 	self assert: tbBtn clipSubmorphs ] value.
 
 	tg := TabGroupMorph new.
