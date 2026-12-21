@@ -10,6 +10,7 @@ Class {
 	#instVars : [
 		'accentColor',
 		'drawsAccentUnderline',
+		'leavesSelectedTabOpen',
 		'accentHeight',
 		'accentInset'
 	],
@@ -65,19 +66,50 @@ ModernTabPanelBorderStyle >> drawsAccentUnderline: aBoolean [
 	drawsAccentUnderline := aBoolean
 ]
 
+{ #category : 'accessing' }
+ModernTabPanelBorderStyle >> leavesSelectedTabOpen [
+
+	^ leavesSelectedTabOpen ifNil: [ false ]
+]
+
+{ #category : 'accessing' }
+ModernTabPanelBorderStyle >> leavesSelectedTabOpen: aBoolean [
+
+	leavesSelectedTabOpen := aBoolean
+]
+
 { #category : 'drawing' }
 ModernTabPanelBorderStyle >> frameRectangle: aRectangle on: aCanvas [
-	"Draw the 1 px top separator and optional active-tab accent strictly inside aRectangle so repaints never leak outside contentMorph bounds"
+	"Draw the 1 px top separator (leaving an open span under selectedTab when leavesSelectedTabOpen is true for connected folder tabs) and optional active-tab accent strictly inside aRectangle so repaints never leak outside contentMorph bounds"
 
-	| hairline barHeight barInset topLine tab left right |
+	| hairline barHeight barInset topLine lineColor tab left right |
 	(aRectangle width <= 0 or: [ aRectangle height <= 0 ]) ifTrue: [ ^ self ].
 	hairline := ((self width isPoint
 		              ifTrue: [ self width y ]
 		              ifFalse: [ self width ]) rounded max: 1) min: aRectangle height.
-	topLine := aRectangle topLeft extent: aRectangle width @ hairline.
-	aCanvas fillRectangle: topLine color: (self color ifNil: [ UITheme current borderColor ]).
-	self drawsAccentUnderline ifFalse: [ ^ self ].
+	lineColor := self color ifNil: [ UITheme current borderColor ].
 	tab := self selectedTab.
+	(self leavesSelectedTabOpen and: [ tab notNil ])
+		ifTrue: [
+			| openLeft openRight |
+			openLeft := ((tab bounds left + hairline) max: aRectangle left) min: aRectangle right.
+			openRight := ((tab bounds right - hairline) min: aRectangle right) max: openLeft.
+			openLeft > aRectangle left ifTrue: [
+				aCanvas
+					fillRectangle: (aRectangle topLeft extent: (openLeft - aRectangle left) @ hairline)
+					color: lineColor ].
+			aRectangle right > openRight ifTrue: [
+				aCanvas
+					fillRectangle: (openRight @ aRectangle top extent: (aRectangle right - openRight) @ hairline)
+					color: lineColor ].
+			openRight > openLeft ifTrue: [
+				aCanvas
+					fillRectangle: (openLeft @ aRectangle top extent: (openRight - openLeft) @ hairline)
+					color: UITheme current windowColor ] ]
+		ifFalse: [
+			topLine := aRectangle topLeft extent: aRectangle width @ hairline.
+			aCanvas fillRectangle: topLine color: lineColor ].
+	self drawsAccentUnderline ifFalse: [ ^ self ].
 	tab ifNil: [ ^ self ].
 	barHeight := ((self accentHeight * UITheme current displayScaleFactor) rounded max: 2)
 		             min: aRectangle height.

@@ -7,7 +7,9 @@ Class {
 	#name : 'ModernFocusIndicatorMorph',
 	#superclass : 'BorderedMorph',
 	#instVars : [
-		'rounded'
+		'rounded',
+		'focusInset',
+		'dotted'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -26,12 +28,63 @@ ModernFocusIndicatorMorph >> defaultColor [
 	^ Color transparent
 ]
 
+{ #category : 'accessing' }
+ModernFocusIndicatorMorph >> dotted: aBoolean [
+
+	dotted := aBoolean
+]
+
+{ #category : 'drawing' }
+ModernFocusIndicatorMorph >> drawOn: aCanvas [
+
+	| insetPx |
+	insetPx := self focusInset.
+	(insetPx > 0 and: [ self isRounded not ]) ifTrue: [
+		| bw r col step |
+		bw := self borderWidth max: 1.
+		r := self bounds insetBy: insetPx.
+		(r width > (bw * 2) and: [ r height > (bw * 2) ]) ifTrue: [
+			col := self borderColor.
+			self isDotted
+				ifTrue: [
+					step := bw * 2.
+					r left to: r right - bw by: step do: [ :x |
+						aCanvas fillRectangle: (x @ r top extent: bw @ bw) color: col.
+						aCanvas fillRectangle: (x @ (r bottom - bw) extent: bw @ bw) color: col ].
+					r top to: r bottom - bw by: step do: [ :y |
+						aCanvas fillRectangle: (r left @ y extent: bw @ bw) color: col.
+						aCanvas fillRectangle: ((r right - bw) @ y extent: bw @ bw) color: col ] ]
+				ifFalse: [ aCanvas frameRectangle: r width: bw color: col ] ].
+		^ self ].
+	super drawOn: aCanvas
+]
+
+{ #category : 'accessing' }
+ModernFocusIndicatorMorph >> focusInset [
+
+	^ focusInset ifNil: [ 0 ]
+]
+
+{ #category : 'accessing' }
+ModernFocusIndicatorMorph >> focusInset: anInteger [
+
+	focusInset := anInteger
+]
+
 { #category : 'initialization' }
 ModernFocusIndicatorMorph >> initialize [
 
 	rounded := false.
+	focusInset := 0.
+	dotted := false.
 	super initialize.
 	color := Color transparent
+]
+
+{ #category : 'testing' }
+ModernFocusIndicatorMorph >> isDotted [
+
+	^ dotted == true
 ]
 
 { #category : 'testing' }

@@ -87,6 +87,12 @@ ModernDarkTheme >> preferredFontSetNames [
 	^ #( #NotoSansFonts #GoogleSans #GoogleSansFonts )
 ]
 
+{ #category : 'accessing' }
+ModernDarkTheme >> preferredIconPackClassNames [
+
+	^ #( #MaterialSymbolsThemeIcons )
+]
+
 { #category : 'testing' }
 ModernDarkTheme >> usesPillTabs [
 

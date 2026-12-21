@@ -1,0 +1,33 @@
+Copyright (c) 2026 Massimo Nocentini
+
+The core and default packages of `modern-morphic.st` (`BaselineOfModernMorphic`,
+`ModernMorphic-Core`, `ModernMorphic-Overrides`, `ModernMorphic-GTK`,
+`ModernMorphic-Material3`, `ModernMorphic-Tests`, `ModernMorphic-GTK-Tests`,
+and `ModernMorphic-Material3-Tests`) are licensed under the MIT License
+(see `LICENSE`).
+
+------------------------------------------------------------------------
+
+The optional packages `ModernMorphic-Bluecurve` and
+`ModernMorphic-Bluecurve-Tests` (groups `Bluecurve` and `BluecurveTests`, not
+included in `Core` or `default`) port the color schemes, `shade.css` colour
+derivations, and GTK 3/4 widget styling of Red Hat Bluecurve from:
+
+  https://github.com/neeeeow/Bluecurve
+  commit a6e6c9832913b789417741f7015511f4044ffae6
+  Copyright (C) 2024-2025 neeeeow
+
+  Forked from Blueshell (https://github.com/Rakksor/Blueshell):
+    Copyright (C) 2015-2016 jpsb
+    Copyright (C) 2016-2018 KlipKyle
+    Copyright (C) 2017-2018 mrnhmath
+    Copyright (C) 2018 Rakksor
+
+  Recreating the original Red Hat Bluecurve desktop theme (Red Hat, Inc.).
+
+`ModernMorphic-Bluecurve` and `ModernMorphic-Bluecurve-Tests` are distributed
+under the terms of the GNU General Public License, version 3 or (at your
+option) any later version (see `LICENSE-bluecurve`), and load
+`Bluecurve-ThemePack` (`LICENSE-bluecurve`, GPL-3.0) from `material-icons.st`
+and `FontsST-Luxi` (Bigelow & Holmes Inc. and URW++ GmbH license) from
+`fonts.st`.

@@ -40,21 +40,54 @@ ModernMorphic class >> activateGoogleSansFontsIfWanted [
 ]
 
 { #category : 'private' }
+ModernMorphic class >> activeManagedIconPack [
+
+	| themeIconsClass abstractClass current |
+	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ ^ nil ].
+	abstractClass := Smalltalk globals at: #MaterialAbstractThemeIcons ifAbsent: [ ^ nil ].
+	current := (themeIconsClass classPool includesKey: #Current)
+		           ifTrue: [ themeIconsClass classVarNamed: #Current ]
+		           ifFalse: [ nil ].
+	^ (current isKindOf: abstractClass)
+		  ifTrue: [ current ]
+		  ifFalse: [ nil ]
+]
+
+{ #category : 'private' }
+ModernMorphic class >> preferredIconPackClassForTheme: aTheme [
+
+	| names |
+	names := (aTheme respondsTo: #preferredIconPackClassNames)
+		         ifTrue: [ aTheme preferredIconPackClassNames ]
+		         ifFalse: [ #( #MaterialSymbolsThemeIcons ) ].
+	names do: [ :sym |
+		(Smalltalk globals at: sym ifAbsent: [ nil ]) ifNotNil: [ :cls | ^ cls ] ].
+	^ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ]
+]
+
+{ #category : 'private' }
 ModernMorphic class >> activateMaterialIconsIfWanted [
 
-	| packClass themeIconsClass installedPack targetColor |
+	| packClass themeIconsClass activePack installedPack targetColor |
 	self useMaterialIcons ifFalse: [ ^ self ].
-	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ ^ self ].
+	packClass := self preferredIconPackClassForTheme: UITheme current.
+	packClass ifNil: [ ^ self ].
 	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
 	targetColor := self materialIconsColorForTheme: UITheme current.
+	activePack := self activeManagedIconPack.
 	installedPack := packClass installed.
 	installedPack
 		ifNil: [
 			previousIconPack ifNil: [
-				previousIconPack := (themeIconsClass notNil and: [
-					                     themeIconsClass classPool includesKey: #Current ])
-					                    ifTrue: [ themeIconsClass classVarNamed: #Current ]
-					                    ifFalse: [ nil ] ].
+				previousIconPack := (activePack notNil and: [ installed == true ])
+					                    ifTrue: [ activePack fallback ]
+					                    ifFalse: [
+						                    (themeIconsClass notNil and: [
+							                     themeIconsClass classPool includesKey: #Current ])
+							                    ifTrue: [ themeIconsClass classVarNamed: #Current ]
+							                    ifFalse: [ nil ] ] ].
+			(activePack notNil and: [ activePack class ~~ packClass ]) ifTrue: [
+				activePack class unsubscribeFromThemeChanges ].
 			installedMaterialIcons := true.
 			self recordCurrentIconFormKeys.
 			packClass installColor: targetColor monochrome: false.
@@ -68,7 +101,8 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 					needsRebuild := pack color ~= targetColor or: [
 						                pack monochrome or: [
 							                targetColor isNil and: [
-								                pack effectiveColor ~= UITheme current textColor ] ] ].
+								                pack followsTheme and: [
+									                pack effectiveColor ~= UITheme current textColor ] ] ] ].
 					needsRebuild
 						ifTrue: [
 							self recordCurrentIconFormKeys.
@@ -100,9 +134,11 @@ ModernMorphic class >> activateFontsForTheme: aThemeClass [
 				             ifFalse: [ #( #NotoSansFonts #GoogleSans #GoogleSansFonts ) ] ].
 	fontSet := nil.
 	fontNames do: [ :sym |
-		fontSet ifNil: [ fontSet := Smalltalk globals at: sym ifAbsent: [ nil ] ] ].
+		fontSet ifNil: [
+			(Smalltalk globals at: sym ifAbsent: [ nil ]) ifNotNil: [ :candidate |
+				((candidate respondsTo: #isFreeTypeAvailable) and: [
+					 candidate isFreeTypeAvailable ]) ifTrue: [ fontSet := candidate ] ] ] ].
 	fontSet ifNil: [ ^ self ].
-	fontSet isFreeTypeAvailable ifFalse: [ ^ self ].
 	sets := Smalltalk globals at: #FontsFamilySet ifAbsent: [ nil ].
 	(previousFonts isNil or: [ (installed == true) not and: [ fontSet isDefault not ] ])
 		ifTrue: [
@@ -133,7 +169,10 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 	ModernIconScaleRegistry reset.
 	"Temporarily suppress onThemeChanged:, theme class>>beCurrent recursion, and duplicate MaterialSymbols rebuilds during beCurrent so icons rebuild once in the target theme color"
 	packClass := installedMaterialIcons == true
-		             ifTrue: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ]
+		             ifTrue: [
+			             self activeManagedIconPack
+				             ifNotNil: [ :p | p class ]
+				             ifNil: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ] ]
 		             ifFalse: [ nil ].
 	packClass ifNotNil: [ packClass unsubscribeFromThemeChanges ].
 	refreshing := true.
@@ -264,6 +303,13 @@ ModernMorphic class >> drawModernTabMorph: aTabMorph on: aCanvas [
 		              on: Error
 		              do: [ :e | false ].
 	usesPill := (theme respondsTo: #usesPillTabs) and: [ theme usesPillTabs ].
+	((theme respondsTo: #usesBeveledFolderTabs) and: [ theme usesBeveledFolderTabs ]) ifTrue: [
+		| tabFill |
+		tabFill := isSelected
+			           ifTrue: [ theme tabLabelSelectedFillStyleFor: aTabMorph ]
+			           ifFalse: [ theme tabLabelNormalFillStyleFor: aTabMorph ].
+		tabFill fillRectangle: rect on: aCanvas.
+		^ self ].
 	border := theme borderColor.
 	sep := (1 * theme displayScaleFactor) rounded max: 1.
 	usesPill ifTrue: [
@@ -499,9 +545,15 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 			configureWindowDropShadowFor: morph.
 		(morph respondsTo: #labelArea) ifTrue: [
 			morph labelArea ifNotNil: [ :la |
+				| labelColor |
 				la fillStyle: (morph isActive
 						 ifTrue: [ theme windowActiveTitleFillStyleFor: morph ]
-						 ifFalse: [ theme windowInactiveTitleFillStyleFor: morph ]) ] ].
+						 ifFalse: [ theme windowInactiveTitleFillStyleFor: morph ]).
+				labelColor := (morph isActive
+						               ifTrue: [ theme windowActiveLabelFillStyleFor: morph ]
+						               ifFalse: [ theme windowInactiveLabelFillStyleFor: morph ]) asColor.
+				la allMorphsDo: [ :sub |
+					(sub isKindOf: StringMorph) ifTrue: [ sub color: labelColor ] ] ] ].
 		morph changed ].
 	(rubAreaClass notNil and: [ (morph isKindOf: rubAreaClass) and: [ morph class ~~ rubAreaClass ] ])
 		ifTrue: [
@@ -602,6 +654,18 @@ ModernMorphic class >> refreshLiveMorph: morph forTheme: theme classes: classMap
 	clsName = #TabMorph ifTrue: [
 		morph allMorphsDo: [ :m |
 			(m isKindOf: StringMorph) ifTrue: [ m color: theme textColor ] ].
+		^ morph changed ].
+	clsName = #ProgressBarMorph ifTrue: [
+		morph fillStyle: ((theme respondsTo: #progressBarFillStyleFor:)
+				 ifTrue: [ theme progressBarFillStyleFor: morph ]
+				 ifFalse: [ theme progressBarFillColor ]).
+		morph borderStyle: ((theme respondsTo: #progressBarBorderStyleFor:)
+				 ifTrue: [ theme progressBarBorderStyleFor: morph ]
+				 ifFalse: [ theme progressBarBorderStyle ]).
+		(morph respondsTo: #barFillStyle:) ifTrue: [
+			morph barFillStyle: ((theme respondsTo: #progressBarProgressFillStyleFor:)
+					 ifTrue: [ theme progressBarProgressFillStyleFor: morph ]
+					 ifFalse: [ theme progressBarProgressFillColor ]) ].
 		^ morph changed ]
 ]
 
@@ -869,27 +933,26 @@ ModernMorphic class >> restorePreviousFonts [
 { #category : 'private' }
 ModernMorphic class >> restorePreviousIcons [
 
-	| packClass themeIconsClass savedPack |
-	packClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ].
+	| activePack themeIconsClass savedPack |
+	activePack := self activeManagedIconPack.
 	installedMaterialIcons == true ifFalse: [
 		installedMaterialIcons := nil.
 		previousIconPack := nil.
-		packClass ifNotNil: [
-			packClass installed ifNotNil: [ :pack |
-				(pack followsTheme and: [ pack effectiveColor ~= UITheme current textColor ])
-					ifTrue: [
-						self recordCurrentIconFormKeys.
-						pack provider flushCache.
-						pack build.
-						pack beCurrent.
-						self recordCurrentIconFormKeys ] ] ].
+		activePack ifNotNil: [ :pack |
+			(pack followsTheme and: [ pack effectiveColor ~= UITheme current textColor ])
+				ifTrue: [
+					self recordCurrentIconFormKeys.
+					pack provider flushCache.
+					pack build.
+					pack beCurrent.
+					self recordCurrentIconFormKeys ] ].
 		^ self ].
 	self recordCurrentIconFormKeys.
 	savedPack := previousIconPack.
 	installedMaterialIcons := nil.
 	previousIconPack := nil.
-	packClass ifNotNil: [
-		[ packClass isInstalled ifTrue: [ packClass uninstall ] ]
+	activePack ifNotNil: [ :pack |
+		[ pack class isInstalled ifTrue: [ pack class uninstall ] ]
 			on: Error
 			do: [ :e |  ] ].
 	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
@@ -1020,7 +1083,10 @@ ModernMorphic class >> uninstall [
 	previousThemeClass := nil.
 	installed := false.
 	packClass := installedMaterialIcons == true
-		             ifTrue: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ]
+		             ifTrue: [
+			             self activeManagedIconPack
+				             ifNotNil: [ :p | p class ]
+				             ifNil: [ Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ] ] ]
 		             ifFalse: [ nil ].
 	packClass ifNotNil: [ packClass unsubscribeFromThemeChanges ].
 	(self isModernThemeClass: UITheme current class) ifTrue: [

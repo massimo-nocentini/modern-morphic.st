@@ -86,6 +86,12 @@ ModernLightTheme >> preferredFontSetNames [
 	^ #( #NotoSansFonts #GoogleSans #GoogleSansFonts )
 ]
 
+{ #category : 'accessing' }
+ModernLightTheme >> preferredIconPackClassNames [
+
+	^ #( #MaterialSymbolsThemeIcons )
+]
+
 { #category : 'testing' }
 ModernLightTheme >> usesPillTabs [
 

@@ -403,7 +403,10 @@ ModernCairoStamps class >> currentDisplayScaleKey [
 { #category : 'private - keys' }
 ModernCairoStamps class >> currentThemeKey [
 
-	^ UITheme current class name
+	| theme |
+	theme := UITheme current.
+	(theme respondsTo: #stampCacheThemeKey) ifTrue: [ ^ theme stampCacheThemeKey ].
+	^ theme class name
 ]
 
 { #category : 'drawing' }
@@ -669,6 +672,7 @@ ModernCairoStamps class >> flushCache [
 	entries := Dictionary new.
 	clock := 0.
 	emptyMarkerForm := nil.
+	emptySwitchMarkerForm := nil.
 	lastThemeKey := self currentThemeKey.
 	lastScaleKey := self currentDisplayScaleKey
 ]
@@ -1608,7 +1612,10 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 									 arcCenterX: c centerY: c radius: rOuter startAngle: 0.0 endAngle: Float twoPi;
 									 close ]).
 						rRing := rOuter - (ringBw / 2.0).
-						stroke := canvas setStrokePaint: (isSelected ifTrue: [ accent ] ifFalse: [ border ]).
+						stroke := canvas setStrokePaint:
+							          (isSelected
+								           ifTrue: [ accent ]
+								           ifFalse: [ border ]).
 						stroke width: ringBw.
 						canvas drawShape: (surface createPath: [ :b |
 								 b
@@ -1975,7 +1982,7 @@ ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width
 
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width: w height: h isDark: isDark style: style [
-	"Pure-Form SDF fallback for GTK4 (#adwaita) and Material 3 (#material3) pill toggle switches (straight ARGB32)"
+	"Pure-Form SDF fallback for GTK4 (#adwaita) and Material 3 (#material3) toggle switches (straight ARGB32)"
 
 	| form pal pad halfW halfH cx cy trackR knobR kx shY bw chkHalf drawCheck |
 	form := Form extent: w @ h depth: 32.

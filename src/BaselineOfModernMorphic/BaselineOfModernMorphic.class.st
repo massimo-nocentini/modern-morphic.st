@@ -1,14 +1,16 @@
 "
 I load `modern-morphic.st`, Morphic & Spec2 UI modernization for Pharo 12 to 15:
 
-- `ModernMorphic-Core` (group `Core`): `ModernMorphic` facade, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, `ModernCairoStamps` (Athens-Cairo FFI 9-slice & vector stamp LRU cache with pure-`Form` fallback), `ModernHeaderBarFillStyle`, `ModernTabPanelBorderStyle`, `ModernCornerRounder`, `ModernIconScaleRegistry`, `ModernFocusIndicatorMorph`, Shout syntax tables, Material Symbols UI icons (`MaterialSymbolsThemeIcons` from `material-icons.st`), and embedded Noto typography (`fonts.st`);
-- `ModernMorphic-GTK` (group `GTK`): `ModernAdwaitaLightTheme` (GTK4 / GNOME Libadwaita Light), `ModernAdwaitaLightColorConfigurator`, GNOME Builder Shout style table, `ModernMorphic installAdwaitaLight` — with `ModernMorphic-GTK-Tests` (group `GTKTests`);
-- `ModernMorphic-Material3` (group `Material3`): `ModernMaterial3LightTheme` (Google Material 3 Light with tonal surface ladder, 16 px shadow-free windows, full-pill buttons, outlined-OFF / checkmark-ON Material 3 Switches, 3 px inset tab indicators, pairing automatically with Google Sans / Google Sans Code when `FontsST-GoogleSans` is loaded or Noto Sans otherwise), `ModernMaterial3LightColorConfigurator`, Google Material 3 Shout style table, `ModernMorphic installMaterial3Light` — with `ModernMorphic-Material3-Tests` (group `Material3Tests`);
-- `ModernMorphic-Overrides` (group `Overrides`): SHA-256 source-guarded runtime patches (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`, `#taskbarSafety`) installed unpreemptively with `SystemAnnouncer` suspended so core Pharo packages stay `modified = false`;
-- `ModernMorphic-Tests` (group `Tests`): core SUnit test suite;
-- group `default`: `Core`, `Overrides`, `GTK`, `Material3`, `Tests`, `GTKTests`, and `Material3Tests`.
+- `ModernMorphic-Core` (group `Core`, MIT): `ModernMorphic` facade, `ModernLightTheme`, `ModernDarkTheme`, `ModernLightColorConfigurator`, `ModernDarkColorConfigurator`, `ModernCairoStamps` (Athens-Cairo FFI 9-slice & vector stamp LRU cache with pure-`Form` fallback), `ModernHeaderBarFillStyle`, `ModernTabPanelBorderStyle`, `ModernCornerRounder`, `ModernIconScaleRegistry`, `ModernFocusIndicatorMorph`, Shout syntax tables, Material Symbols UI icon integration (`material-icons.st` `SymbolsThemePack`), and embedded Noto typography (`fonts.st` `Noto`);
+- `ModernMorphic-GTK` (group `GTK`, MIT): `ModernAdwaitaLightTheme` (GTK4 / GNOME Libadwaita Light), `ModernAdwaitaLightColorConfigurator`, GNOME Builder Shout style table, `ModernMorphic installAdwaitaLight` — with `ModernMorphic-GTK-Tests` (group `GTKTests`);
+- `ModernMorphic-Material3` (group `Material3`, MIT): `ModernMaterial3LightTheme` (Google Material 3 Light), `ModernMaterial3LightColorConfigurator`, Google Material 3 Shout style table, `ModernMorphic installMaterial3Light` — with `ModernMorphic-Material3-Tests` (group `Material3Tests`);
+- `ModernMorphic-Overrides` (group `Overrides`, MIT): SHA-256 source-guarded runtime patches (`#hidpiIcons`, `#hidpiDamage`, `#roundedCorners`, `#metricsAndTabs`, `#taskbarSafety`) installed unpreemptively with `SystemAnnouncer` suspended so core Pharo packages stay `modified = false`;
+- `ModernMorphic-Tests` (group `Tests`, MIT): core SUnit test suite;
+- group `default` (100% MIT): `Core`, `Overrides`, `GTK`, `Material3`, `Tests`, `GTKTests`, and `Material3Tests`;
+- `ModernMorphic-Bluecurve` (optional group `Bluecurve`, GPL-3.0-or-later, `LICENSE-bluecurve`): `ModernBluecurveTheme` (Red Hat Bluecurve GTK 3/4 port of `neeeeow/Bluecurve`, with all 8 dynamic color schemes in `ModernBluecurveScheme`, striped HeaderBars in `ModernBluecurveHeaderBarFillStyle`, 3D beveled buttons / `///` scrollbar sliders / folder tabs / glossy progress bars in `ModernBluecurveBevelFillStyle`, scheme-derived beveled titlebar buttons / square checkboxes / circular radios / rectangular `[ I | ]` switches, full-colour `BluecurveThemeIcons` from `material-icons.st`, and automatic Luxi Sans / Luxi Mono typography from `fonts.st` `Luxi`), `ModernBluecurveColorConfigurator`, `#modernBluecurveStyleTable`, `ModernMorphic installBluecurve` — with `ModernMorphic-Bluecurve-Tests` (group `BluecurveTests`);
+- group `All`: `default`, `Bluecurve`, and `BluecurveTests`.
 
-Loading changes nothing until `ModernMorphic installLight`, `ModernMorphic installDark`, `ModernMorphic installAdwaitaLight`, or `ModernMorphic installMaterial3Light` is evaluated.
+Loading changes nothing until `ModernMorphic installLight`, `ModernMorphic installDark`, `ModernMorphic installAdwaitaLight`, `ModernMorphic installMaterial3Light`, or `ModernMorphic installBluecurve` is evaluated.
 "
 Class {
 	#name : 'BaselineOfModernMorphic',
@@ -28,11 +30,17 @@ BaselineOfModernMorphic >> baseline: spec [
 				spec
 					repository: 'github://massimo-nocentini/fonts.st:master/src';
 					loads: #( 'Noto' ) ];
+			project: 'FontsST-Luxi'
+			copyFrom: 'FontsST'
+			with: [ spec loads: #( 'Luxi' ) ];
 			baseline: 'MaterialIcons'
 			with: [
 				spec
 					repository: 'github://massimo-nocentini/material-icons.st:master/src';
-					loads: #( 'SymbolsThemePack' ) ].
+					loads: #( 'SymbolsThemePack' ) ];
+			project: 'MaterialIcons-Bluecurve'
+			copyFrom: 'MaterialIcons'
+			with: [ spec loads: #( 'BluecurveThemePack' ) ].
 		spec
 			package: 'ModernMorphic-Core'
 			with: [ spec requires: #( 'FontsST' 'MaterialIcons' ) ];
@@ -40,6 +48,10 @@ BaselineOfModernMorphic >> baseline: spec [
 			with: [ spec requires: #( 'ModernMorphic-Core' ) ];
 			package: 'ModernMorphic-Material3'
 			with: [ spec requires: #( 'ModernMorphic-Core' ) ];
+			package: 'ModernMorphic-Bluecurve'
+			with: [
+				spec requires:
+					#( 'ModernMorphic-Core' 'FontsST-Luxi' 'MaterialIcons-Bluecurve' ) ];
 			package: 'ModernMorphic-Overrides'
 			with: [
 				spec
@@ -50,16 +62,21 @@ BaselineOfModernMorphic >> baseline: spec [
 			package: 'ModernMorphic-GTK-Tests'
 			with: [ spec requires: #( 'ModernMorphic-GTK' 'ModernMorphic-Overrides' 'ModernMorphic-Tests' ) ];
 			package: 'ModernMorphic-Material3-Tests'
-			with: [ spec requires: #( 'ModernMorphic-Material3' 'ModernMorphic-Overrides' 'ModernMorphic-Tests' ) ].
+			with: [ spec requires: #( 'ModernMorphic-Material3' 'ModernMorphic-Overrides' 'ModernMorphic-Tests' ) ];
+			package: 'ModernMorphic-Bluecurve-Tests'
+			with: [ spec requires: #( 'ModernMorphic-Bluecurve' 'ModernMorphic-Overrides' 'ModernMorphic-Tests' ) ].
 		spec
 			group: 'Core' with: #( 'ModernMorphic-Core' );
 			group: 'Overrides' with: #( 'ModernMorphic-Core' 'ModernMorphic-Overrides' );
 			group: 'GTK' with: #( 'Core' 'ModernMorphic-GTK' );
 			group: 'Material3' with: #( 'Core' 'ModernMorphic-Material3' );
+			group: 'Bluecurve' with: #( 'Core' 'ModernMorphic-Bluecurve' );
 			group: 'Tests' with: #( 'ModernMorphic-Tests' );
 			group: 'GTKTests' with: #( 'ModernMorphic-GTK-Tests' );
 			group: 'Material3Tests' with: #( 'ModernMorphic-Material3-Tests' );
-			group: 'default' with: #( 'Core' 'Overrides' 'GTK' 'Material3' 'Tests' 'GTKTests' 'Material3Tests' ) ]
+			group: 'BluecurveTests' with: #( 'ModernMorphic-Bluecurve-Tests' );
+			group: 'default' with: #( 'Core' 'Overrides' 'GTK' 'Material3' 'Tests' 'GTKTests' 'Material3Tests' );
+			group: 'All' with: #( 'default' 'Bluecurve' 'BluecurveTests' ) ]
 ]
 
 { #category : 'doits' }
