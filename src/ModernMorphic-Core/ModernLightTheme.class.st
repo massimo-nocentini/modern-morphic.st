@@ -282,6 +282,14 @@ ModernLightTheme >> modernShadowMarginFor: aWindow [
 	^ ModernThemeChrome modernShadowMarginFor: aWindow in: self
 ]
 
+{ #category : 'defaults' }
+ModernLightTheme >> buttonLabelInsetFor: aButton [
+
+	aButton class name = #TaskbarItemMorph ifTrue: [
+		^ ModernThemeChrome taskbarItemLabelInsetIn: self ].
+	^ super buttonLabelInsetFor: aButton
+]
+
 { #category : 'morph creation' }
 ModernLightTheme >> newFocusIndicatorMorphFor: aMorph [
 
@@ -298,6 +306,15 @@ ModernLightTheme >> newScrollBarDownButtonFor: aScrollbar [
 ModernLightTheme >> newScrollBarUpButtonFor: aScrollbar [
 
 	^ ModernThemeChrome newScrollBarUpButtonFor: aScrollbar in: self
+]
+
+{ #category : 'morph creation' }
+ModernLightTheme >> newTaskbarButtonIn: aTaskbar for: aWindow [
+
+	^ ModernThemeChrome
+		  configureTaskbarButton: (super newTaskbarButtonIn: aTaskbar for: aWindow)
+		  in: aTaskbar
+		  for: self
 ]
 
 { #category : 'forms' }

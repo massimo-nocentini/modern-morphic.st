@@ -279,6 +279,62 @@ ModernThemeChrome class >> tabPanelBorderStyleFor: aTabGroup in: aTheme [
 ]
 
 { #category : 'taskbar' }
+ModernThemeChrome class >> configureTaskbarButton: aButton in: aTaskbar for: aTheme [
+	"Give each TaskbarItemMorph generous, readable horizontal width (up to 250 px scaled, adapting smoothly to the number of open tasks) and comfortable vertical height with left-aligned clipped icon + label content"
+
+	| scale barWidth taskCount cellGap avail minW maxW targetW targetH |
+	aButton ifNil: [ ^ nil ].
+	scale := aTheme displayScaleFactor.
+	barWidth := aTaskbar innerBounds width.
+	(barWidth < 300 and: [ aTaskbar owner notNil ]) ifTrue: [
+		barWidth := (aTaskbar owner width - 4) max: 0 ].
+	taskCount := (aTaskbar orderedTasks size max: 1) min:
+		             aTaskbar class maximumButtons.
+	cellGap := aTaskbar cellInset isPoint
+		           ifTrue: [ aTaskbar cellInset x ]
+		           ifFalse: [ aTaskbar cellInset ].
+	avail := (barWidth - (taskCount * cellGap) - 4) max: 0.
+	minW := (150 * scale) rounded.
+	maxW := (250 * scale) rounded.
+	targetW := avail > 0
+		           ifTrue: [ ((avail // taskCount) min: maxW) max: minW ]
+		           ifFalse: [ maxW ].
+	targetH := aButton height max: ((26 * scale) rounded max: 24).
+	aButton
+		layoutInset: (aTheme buttonLabelInsetFor: aButton);
+		extent: targetW @ targetH;
+		clipSubmorphs: true.
+	aButton submorphsDo: [ :container |
+		container
+			layoutInset: (((5 * scale) rounded max: 4) @ ((1 * scale) rounded max: 1));
+			hResizing: #spaceFill;
+			vResizing: #spaceFill;
+			listCentering: #topLeft;
+			wrapCentering: #center;
+			cellPositioning: #leftCenter;
+			clipSubmorphs: true.
+		container submorphsDo: [ :row |
+			(row isKindOf: PanelMorph) ifTrue: [
+				row
+					hResizing: #spaceFill;
+					vResizing: #spaceFill;
+					cellInset: ((5 * scale) rounded max: 4);
+					listCentering: #topLeft;
+					wrapCentering: #center;
+					cellPositioning: #leftCenter;
+					clipSubmorphs: true ] ] ].
+	^ aButton
+]
+
+{ #category : 'taskbar' }
+ModernThemeChrome class >> taskbarItemLabelInsetIn: aTheme [
+
+	| scale |
+	scale := aTheme displayScaleFactor.
+	^ ((6 * scale) rounded max: 5) @ ((1 * scale) rounded max: 1)
+]
+
+{ #category : 'taskbar' }
 ModernThemeChrome class >> taskbarItemMouseOverBorderStyleIn: aTheme [
 
 	^ BottomBorderStyle new

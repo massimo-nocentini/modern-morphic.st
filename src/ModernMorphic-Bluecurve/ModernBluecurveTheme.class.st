@@ -67,14 +67,6 @@ ModernBluecurveTheme >> buttonDisabledFillStyleFor: aButton [
 	^ ModernBluecurveBevelFillStyle buttonRole: #disabled pressed: false
 ]
 
-{ #category : 'defaults' }
-ModernBluecurveTheme >> buttonLabelInsetFor: aButton [
-
-	aButton class name = #TaskbarItemMorph ifTrue: [
-		^ ((2 * self displayScaleFactor) rounded max: 2) @ 0 ].
-	^ super buttonLabelInsetFor: aButton
-]
-
 { #category : 'fill-styles-buttons' }
 ModernBluecurveTheme >> buttonMouseOverFillStyleFor: aButton [
 

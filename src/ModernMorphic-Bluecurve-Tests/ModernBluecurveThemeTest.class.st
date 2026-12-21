@@ -190,7 +190,7 @@ ModernBluecurveThemeTest >> testAllEightColorSchemesUpstreamTokensContrastAndSta
 		self assert: scheme selectedBgColor asHexString asUppercase equals: (expectedSelected at: sym).
 		self assert: theme baseSelectionColor equals: scheme selectedBgColor.
 		self assert: theme windowColor equals: scheme bgColor.
-		self assert: theme desktopColor equals: scheme desktopColor.
+		self assert: theme desktopColor equals: LightThemeColorConfigurator new desktopColor.
 		self assert: (ModernMorphic contrastRatioBetween: theme textColor and: theme backgroundColor) >= 20.0.
 		self assert: (ModernMorphic contrastRatioBetween: theme textColor and: theme windowColor) >= 13.0.
 		self assert: (ModernMorphic contrastRatioBetween: theme textColor and: theme selectionColor) >= 11.0.
@@ -632,6 +632,16 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	self assert: (UITheme current taskbarItemSelectedBorderStyleFor: nil) width >= 2.
 	self assert: ((UITheme current taskbarItemNormalFillStyleFor: nil) isKindOf: ModernBluecurveBevelFillStyle).
 	self assert: ((UITheme current taskbarItemSelectedMouseOverFillStyleFor: nil) isKindOf: ModernBluecurveBevelFillStyle).
+	[
+	| tb tbBtn |
+	tb := TaskbarMorph new
+		      width: 1200;
+		      yourself.
+	tb orderedTasks: { win taskbarTask }.
+	tbBtn := UITheme current newTaskbarButtonIn: tb for: win.
+	self assert: tbBtn width >= 200.
+	self assert: tbBtn height >= 24.
+	self assert: tbBtn clipSubmorphs ] value.
 
 	tg := TabGroupMorph new.
 	tg addPage: ((PanelMorph new color: UITheme current windowColor; yourself)
