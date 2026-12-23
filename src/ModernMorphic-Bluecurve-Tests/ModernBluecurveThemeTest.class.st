@@ -6,7 +6,7 @@ I test `ModernMorphic-Bluecurve`:
 - shadow-free 7 px rounded `SystemWindow` borders (`hasDropShadow: false`), seamless periodic diagonal stripes across tile boundaries at 1x, 1.25x, 1.5x, and 2x in `ModernBluecurveHeaderBarFillStyle`, full-pixel opacity, outer button-bay caps, and inactive (`:backdrop`) headerbars;
 - `ModernBluecurveBevelFillStyle` (`isTranslucent == true`, untouched corner pixels, flat unpressed/pressed bevels, HiDPI-safe `///` scrollbar grip ridges with non-overlapping dark & light pixels at 1x and 2x, raised folder tabs, glossy progress bars with inset light/dark bevel, dynamic scheme updates on un-refreshed FillStyles, and nil/tiny rectangle safety);
 - Cairo FFI and pure-`Form` fallback parity for scheme-parameterized Bluecurve window controls (135-deg gradient & lower-half minimize bar), square checkboxes, circular radios, and menuitem-gradient `[ I | ]` / `[ | o ]` switches, plus `flushCache` resetting `emptySwitchMarkerForm`;
-- automatic full-colour `BluecurveThemeIcons` activation, `useMaterialIcons:` toggling, seamless swap with `MaterialSymbolsThemeIcons`, **Luxi Sans / Luxi Mono** (`LuxiSansFonts`) activation and resilient `activateFontsForTheme:` fallback, direct `ModernBluecurveTheme beCurrent`, and clean restoration on `ModernMorphic uninstall`.
+- automatic full-colour `BluecurveThemeIcons` activation, `useMaterialIcons:` toggling, seamless swap with `MaterialSymbolsThemeIcons`, **Luxi Sans / Noto Sans Mono** (`ModernBluecurveFonts`) activation and resilient `activateFontsForTheme:` fallback, direct `ModernBluecurveTheme beCurrent`, and clean restoration on `ModernMorphic uninstall`.
 
 License: GNU General Public License v3.0 or later (`LICENSE-bluecurve`, `NOTICE`).
 "
@@ -502,10 +502,10 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	bluePackClass := Smalltalk globals at: #BluecurveThemeIcons ifAbsent: [ nil ].
 	symbolsPackClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ].
 
-	"1. preferredFontSetNames contains only genuine FontsFamilySet names (#LuxiSansFonts first)"
+	"1. preferredFontSetNames contains only genuine FontsFamilySet names (#ModernBluecurveFonts first)"
 	self
 		assert: ModernBluecurveTheme new preferredFontSetNames
-		equals: #( #LuxiSansFonts #NotoSansFonts #GoogleSans #GoogleSansFonts ).
+		equals: #( #ModernBluecurveFonts #LuxiSansFonts #NotoSansFonts #GoogleSans #GoogleSansFonts ).
 
 	"2. Direct ModernBluecurveTheme beCurrent (Settings Browser path) records non-nil previousThemeClass and activates Luxi + BluecurveThemeIcons"
 	ModernMorphic uninstall.
@@ -528,7 +528,12 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	(Smalltalk globals at: #LuxiSansFonts ifAbsent: [ nil ]) ifNotNil: [ :luxi |
 		luxi isFreeTypeAvailable ifTrue: [
 			self assert: StandardFonts defaultFont familyName equals: 'Luxi Sans'.
-			self assert: StandardFonts codeFont familyName equals: 'Luxi Mono' ] ].
+			self assert: StandardFonts codeFont familyName equals: 'Noto Sans Mono'.
+			self assert: ModernBluecurveFonts isDefault.
+			self assert: FontsFamilySet inUse identicalTo: ModernBluecurveFonts.
+			"Greek, arrows and mathematical signs in code"
+			#( 16r3BB 16r3C0 16r2192 16r2264 ) do: [ :code |
+				self deny: (StandardFonts codeFont realFont face ffiGetCharIndex: code) equals: 0 ] ] ].
 
 	"3. Resilient font fallback: a non-FontsFamilySet global or unavailable first candidate falls through cleanly to NotoSansFonts without DNU"
 	(Smalltalk globals at: #NotoSansFonts ifAbsent: [ nil ]) ifNotNil: [ :noto |

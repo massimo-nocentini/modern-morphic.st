@@ -39,7 +39,7 @@ ModernMorphic class >> bluecurveSettingsOn: aBuilder [
 
 { #category : '*ModernMorphic-Bluecurve' }
 ModernMorphic class >> installBluecurve [
-	"Install Modern Bluecurve (Red Hat Bluecurve GTK 3/4), full-colour BluecurveThemeIcons, Luxi Sans / Luxi Mono fonts (when loaded, else Noto), and SHA-256 guarded HiDPI overrides"
+	"Install Modern Bluecurve (Red Hat Bluecurve GTK 3/4), full-colour BluecurveThemeIcons, Luxi Sans / Noto Sans Mono fonts, and SHA-256 guarded HiDPI overrides"
 
 	<script>
 	^ self activateThemeClass: ModernBluecurveTheme

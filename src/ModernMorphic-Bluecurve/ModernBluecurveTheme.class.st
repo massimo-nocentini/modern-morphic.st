@@ -4,7 +4,7 @@ I am the Red Hat Bluecurve GTK 3/4 `UITheme` of `ModernMorphic` (optional packag
 - **Dynamic Color Schemes (`ModernBluecurveScheme`)**: supports all 8 upstream Bluecurve schemes (`#default` Royal Steel Blue `#4464AC`, `#berriesAndCream`, `#gnome`, `#grape`, `#lime`, `#slate`, `#strawberry`, `#tangerine`) with exact `gtk.css` tokens, analytical `shade.css` shade/mix derivation, and `#modernBluecurveStyleTable` Shout syntax highlighting;
 - **Authentic Window Chrome (`hasDropShadow: false`)**: 7 px anti-aliased rounded `SystemWindow` corners framed by a crisp 1 px `darkerBorderColor` border (zero outer drop shadows or margin halos), striped royal-blue active HeaderBar (`ModernBluecurveHeaderBarFillStyle`) with bold `#FFFFFF` title text and silver-tinted window-button bays, warm-silver inactive HeaderBar, and scheme-derived beveled 3D titlebar buttons (`minimize`, `maximize`, `close`, `menu`);
 - **Authentic Bluecurve Controls (`ModernBluecurveBevelFillStyle` & `ModernCairoStamps`)**: `1 px` `darkerBorderColor` framed beveled buttons (`#FFFFFF` top-left highlight, `boxShadowDarkColor` bottom-right shadow, inverted on press), crisp white square checkboxes and circular radio buttons with scheme-derived borders and marks, GTK 3/4 rectangular `[ I | ]` / `[ | o ]` switches, connected raised folder tabs, 13 px beveled scrollbar sliders with centered diagonal `///` grip ridges, glossy scheme-accent progress bars, and classic `#FFFFBF` pale-yellow tooltips;
-- **Icons & Typography**: pairs automatically with full-colour **`BluecurveThemeIcons`** (`material-icons.st` `Bluecurve-ThemePack`) and **Luxi Sans / Luxi Mono** (`fonts.st` `FontsST-Luxi`, falling back cleanly to `NotoSansFonts` when `FontsST-Luxi` is not loaded or FreeType is unavailable).
+- **Icons & Typography**: pairs automatically with full-colour **`BluecurveThemeIcons`** (`material-icons.st` `Bluecurve-ThemePack`) and **Luxi Sans** for the UI and **Noto Sans Mono** for code (`ModernBluecurveFonts`, from `fonts.st` `FontsST-Luxi` and `FontsST-Noto`, falling back cleanly to `NotoSansFonts` when `FontsST-Luxi` is not loaded or FreeType is unavailable).
 
 License: GNU General Public License v3.0 or later (`LICENSE-bluecurve`, `NOTICE`).
 "
@@ -381,9 +381,9 @@ ModernBluecurveTheme >> newRowIn: aThemedMorph for: controls [
 
 { #category : 'accessing' }
 ModernBluecurveTheme >> preferredFontSetNames [
-	"Pair Bluecurve with Luxi Sans / Luxi Mono (FontsST-Luxi, the original Red Hat 8/9 Bluecurve font family) when loaded and FreeType-available, falling back cleanly to NotoSansFonts or GoogleSans"
+	"Pair Bluecurve with Luxi Sans (FontsST-Luxi, the original Red Hat 8/9 Bluecurve font family) for the UI and Noto Sans Mono for code (ModernBluecurveFonts: Luxi Mono has no Greek letters, arrows or mathematical signs) when FreeType is available, falling back cleanly to NotoSansFonts or GoogleSans"
 
-	^ #( #LuxiSansFonts #NotoSansFonts #GoogleSans #GoogleSansFonts )
+	^ #( #ModernBluecurveFonts #LuxiSansFonts #NotoSansFonts #GoogleSans #GoogleSansFonts )
 ]
 
 { #category : 'accessing' }
