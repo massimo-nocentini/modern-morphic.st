@@ -501,7 +501,6 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	| bluePackClass symbolsPackClass baselinePack priorStockTheme mockThemeClass win |
 	bluePackClass := Smalltalk globals at: #BluecurveThemeIcons ifAbsent: [ nil ].
 	symbolsPackClass := Smalltalk globals at: #MaterialSymbolsThemeIcons ifAbsent: [ nil ].
-	baselinePack := ThemeIcons current.
 
 	"1. preferredFontSetNames contains only genuine FontsFamilySet names (#LuxiSansFonts first)"
 	self
@@ -512,6 +511,10 @@ ModernBluecurveThemeTest >> testLuxiFontsFallbackIconsToggleAndDirectBeCurrentSt
 	ModernMorphic uninstall.
 	priorStockTheme := PharoDarkTheme.
 	priorStockTheme beCurrent.
+	"The baseline is a pack that is not one of ours, also in an image where Bluecurve and its icons, or the Material Symbols, are the default"
+	(Smalltalk globals at: #MaterialAbstractThemeIcons ifAbsent: [ nil ]) ifNotNil: [ :packs |
+		packs installed ifNotNil: [ :pack | pack class uninstall ] ].
+	baselinePack := ThemeIcons current.
 	ModernMorphic instVarNamed: #previousIconPack put: nil.
 	ModernMorphic instVarNamed: #installedMaterialIcons put: nil.
 	ModernMorphic useNotoFonts: true.
