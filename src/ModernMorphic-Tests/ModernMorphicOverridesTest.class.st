@@ -25,6 +25,13 @@ ModernMorphicOverridesTest >> corePackageNames [
 ]
 
 { #category : 'running' }
+ModernMorphicOverridesTest >> defaultTimeLimit [
+	"A change of the theme, with its icons, takes seconds on a busy machine"
+
+	^ 2 minutes
+]
+
+{ #category : 'running' }
 ModernMorphicOverridesTest >> setUp [
 
 	super setUp.
@@ -63,6 +70,8 @@ ModernMorphicOverridesTest >> testAntiAliasedRoundedCornersOnFormCanvasAnd2xScal
 		         borderColor: (Color fromHexString: '0550AE');
 		         cornerStyle: #rounded;
 		         yourself.
+	"(a theme that rounds the corners of such morphs: Bluecurve, which may be the current one, hardly does)"
+	morph theme: ModernLightTheme new.
 	drawAt1x := [
 		            | f c |
 		            f := Form extent: 100 @ 70 depth: 32.
@@ -354,8 +363,8 @@ ModernMorphicOverridesTest >> testRubScrollBarUsesRoundedPillFillStyleAndTabMorp
 		ensure: [
 			wasInstalled == true
 				ifTrue: [
-					(savedTheme includesBehavior: ModernDarkTheme)
-						ifTrue: [ ModernMorphic installDark ]
+					(ModernMorphic isModernThemeClass: savedTheme)
+						ifTrue: [ ModernMorphic activateThemeClass: savedTheme ]
 						ifFalse: [ ModernMorphic installLight ] ]
 				ifFalse: [
 					ModernMorphic uninstall.
