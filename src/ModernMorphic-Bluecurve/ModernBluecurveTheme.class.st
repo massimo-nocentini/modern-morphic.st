@@ -300,13 +300,13 @@ ModernBluecurveTheme >> controlButtonPressedFillStyleFor: aButton [
 { #category : 'fill-styles' }
 ModernBluecurveTheme >> dropListDisabledFillStyleFor: aDropList [
 
-	^ SolidFillStyle color: self scheme insensitiveBgColor
+	^ self scheme insensitiveBgColor
 ]
 
 { #category : 'fill-styles' }
 ModernBluecurveTheme >> dropListNormalFillStyleFor: aDropList [
 
-	^ SolidFillStyle color: self scheme baseColor
+	^ self scheme baseColor
 ]
 
 { #category : 'metrics' }

@@ -215,6 +215,42 @@ ModernMorphicThemeTest >> testDirectThemeBeCurrentInstallsAndRestoresPreviousThe
 ]
 
 { #category : 'tests' }
+ModernMorphicThemeTest >> testDropListAndLazyListFillStylesAreColorsAndRenderCleanly [
+	"LazyListMorph>>#drawOn: passes (self theme listNormalFillStyleFor: self) to FormCanvas>>#fillRectangle:color:, which raises 'Cannot install color' if the theme returns a SolidFillStyle instead of a Color."
+
+	| morph themeClasses |
+	morph := Morph new.
+	themeClasses := (ModernLightTheme withAllSubclasses , ModernDarkTheme withAllSubclasses)
+		                reject: [ :cls | cls isAbstract ].
+	themeClasses do: [ :cls |
+		| theme |
+		theme := cls new.
+		self assert: (theme listNormalFillStyleFor: morph) isColor.
+		self assert: (theme dropListNormalListFillStyleFor: morph) isColor.
+		self assert: (theme dropListNormalFillStyleFor: morph) isColor.
+		self assert: (theme textEditorNormalFillStyleFor: morph) isColor.
+		self assert: (theme textFieldNormalFillStyleFor: morph) isColor.
+		self assert: (theme sliderNormalFillStyleFor: morph) isColor ].
+
+	(Smalltalk globals includesKey: #DropListMorph) ifFalse: [ ^ self ].
+	#( #installLight #installDark ) do: [ :installSelector |
+		| dropList listMorph form canvas |
+		ModernMorphic perform: installSelector.
+		dropList := (Smalltalk globals at: #DropListMorph) new.
+		dropList list: #( 'Alpha' 'Beta' 'Gamma' ).
+		listMorph := dropList listMorph.
+		listMorph
+			bounds: (0 @ 0 extent: 160 @ 80);
+			fullBounds.
+		form := Form extent: 160 @ 80 depth: 32.
+		canvas := FormCanvas on: form.
+		self assert: listMorph scroller submorphs notEmpty.
+		listMorph scroller submorphs do: [ :each |
+			self shouldnt: [ each drawOn: canvas ] raise: Error ].
+		self shouldnt: [ listMorph fullDrawOn: canvas ] raise: Error ]
+]
+
+{ #category : 'tests' }
 ModernMorphicThemeTest >> testEditorBlinkingCursorVisibleOverSelectionBar [
 
 	| light dark assertCursorVisibleIn |

@@ -186,13 +186,13 @@ ModernLightColorConfigurator >> disabledTextColor [
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> dropListNormalFillStyleFor: aDropList [
 
-	^ SolidFillStyle color: self backgroundColor
+	^ self backgroundColor
 ]
 
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> dropListNormalListFillStyleFor: aDropList [
 
-	^ SolidFillStyle color: self backgroundColor
+	^ self backgroundColor
 ]
 
 { #category : 'colors' }
@@ -258,7 +258,7 @@ ModernLightColorConfigurator >> listBackgroundColor [
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> listNormalFillStyleFor: aList [
 
-	^ SolidFillStyle color: self backgroundColor
+	^ self backgroundColor
 ]
 
 { #category : 'colors' }
@@ -379,7 +379,7 @@ ModernLightColorConfigurator >> selectionTextColor [
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> sliderNormalFillStyleFor: aSlider [
 
-	^ SolidFillStyle color: self lightBaseColor
+	^ self lightBaseColor
 ]
 
 { #category : 'colors' }
@@ -434,13 +434,13 @@ ModernLightColorConfigurator >> textColorForNonStandardBackground [
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> textEditorNormalFillStyleFor: aTextEditor [
 
-	^ SolidFillStyle color: self backgroundColor
+	^ self backgroundColor
 ]
 
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> textFieldNormalFillStyleFor: aTextField [
 
-	^ SolidFillStyle color: self backgroundColor
+	^ self backgroundColor
 ]
 
 { #category : 'colors' }
