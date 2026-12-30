@@ -1132,13 +1132,10 @@ ModernCairoStamps class >> renderWindowControlCairoKind: kind state: state size:
 { #category : 'private - window controls' }
 ModernCairoStamps class >> renderWindowControlCairoKind: kind state: state size: px isDark: isDark style: style [
 
-	| surface bg fg c r sw glyphPath |
-	surface := AthensCairoSurface extent: px @ px.
-	c := px / 2.0.
-	r := (style = #adwaita or: [ style = #material3 ])
-		     ifTrue: [ px * 0.44 ]
-		     ifFalse: [ px * 0.42 ].
-	sw := (px * 0.088) max: 1.35.
+	| bg fg rRatio |
+	rRatio := (style = #adwaita or: [ style = #material3 ])
+		          ifTrue: [ 0.44 ]
+		          ifFalse: [ 0.42 ].
 	bg := self
 		      windowControlBackgroundKind: kind
 		      state: state
@@ -1149,6 +1146,22 @@ ModernCairoStamps class >> renderWindowControlCairoKind: kind state: state size:
 		      state: state
 		      isDark: isDark
 		      style: style.
+	^ self
+		  renderWindowControlCairoKind: kind
+		  size: px
+		  background: bg
+		  foreground: fg
+		  discRadiusRatio: rRatio
+]
+
+{ #category : 'private - window controls' }
+ModernCairoStamps class >> renderWindowControlCairoKind: kind size: px background: bg foreground: fg discRadiusRatio: rRatio [
+
+	| surface c r sw glyphPath |
+	surface := AthensCairoSurface extent: px @ px.
+	c := px / 2.0.
+	r := px * rRatio.
+	sw := (px * 0.088) max: 1.35.
 	surface drawDuring: [ :canvas |
 		| stroke |
 		canvas surface clear.
@@ -1233,8 +1246,7 @@ ModernCairoStamps class >> renderWindowControlFallbackKind: kind state: state si
 ModernCairoStamps class >> renderWindowControlFallbackKind: kind state: state size: px isDark: isDark style: style [
 	"Pure-Form supersampled vector window control fallback (straight ARGB32 for Rule 24 ImageFillStyle)"
 
-	| form bg fg c r sw halfStroke |
-	form := Form extent: px @ px depth: 32.
+	| bg fg rRatio |
 	bg := self
 		      windowControlBackgroundKind: kind
 		      state: state
@@ -1245,10 +1257,25 @@ ModernCairoStamps class >> renderWindowControlFallbackKind: kind state: state si
 		      state: state
 		      isDark: isDark
 		      style: style.
+	rRatio := (style = #adwaita or: [ style = #material3 ])
+		          ifTrue: [ 0.44 ]
+		          ifFalse: [ 0.42 ].
+	^ self
+		  renderWindowControlFallbackKind: kind
+		  size: px
+		  background: bg
+		  foreground: fg
+		  discRadiusRatio: rRatio
+]
+
+{ #category : 'private - window controls' }
+ModernCairoStamps class >> renderWindowControlFallbackKind: kind size: px background: bg foreground: fg discRadiusRatio: rRatio [
+	"Pure-Form supersampled vector window control fallback for explicit background/foreground colors"
+
+	| form c r sw halfStroke |
+	form := Form extent: px @ px depth: 32.
 	c := px / 2.0.
-	r := (style = #adwaita or: [ style = #material3 ])
-		     ifTrue: [ px * 0.44 ]
-		     ifFalse: [ px * 0.42 ].
+	r := px * rRatio.
 	sw := (px * 0.088) max: 1.35.
 	halfStroke := sw / 2.0.
 	0 to: px - 1 do: [ :y |
@@ -1277,6 +1304,27 @@ ModernCairoStamps class >> renderWindowControlFallbackKind: kind state: state si
 					put: (((a * 255.0) rounded min: 255) bitShift: 24)
 						+ (outR bitShift: 16) + (outG bitShift: 8) + outB ] ] ].
 	^ form
+]
+
+{ #category : 'private - window controls' }
+ModernCairoStamps class >> renderWindowControlKind: kind size: px background: bg foreground: fg discRadiusRatio: rRatio [
+
+	self isCairoAvailable ifTrue: [
+		[
+		^ self
+			  renderWindowControlCairoKind: kind
+			  size: px
+			  background: bg
+			  foreground: fg
+			  discRadiusRatio: rRatio ]
+			on: Error
+			do: [ :e | "fall through to pure-Form fallback" ] ].
+	^ self
+		  renderWindowControlFallbackKind: kind
+		  size: px
+		  background: bg
+		  foreground: fg
+		  discRadiusRatio: rRatio
 ]
 
 { #category : 'private - window controls' }
@@ -1517,8 +1565,7 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelected size: px isDark: isDark style: style [
 
-	| surface accent bg border checkFg c isAdwaita isM3 |
-	surface := AthensCairoSurface extent: px @ px.
+	| accent bg border checkFg isAdwaita isM3 |
 	isAdwaita := style = #adwaita.
 	isM3 := style = #material3.
 	accent := isAdwaita
@@ -1545,17 +1592,35 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
+	^ self
+		  renderChoiceControlCairoKind: kind
+		  selected: isSelected
+		  size: px
+		  accent: accent
+		  background: bg
+		  border: border
+		  checkForeground: checkFg
+		  boxRadiusRatio: (isAdwaita ifTrue: [ 0.23 ] ifFalse: [ 0.1875 ])
+		  borderWidthRatio: (isAdwaita ifTrue: [ 0.095 ] ifFalse: [ 0.085 ])
+		  filledRadio: isAdwaita
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelected size: px accent: accent background: bg border: border checkForeground: checkFg boxRadiusRatio: boxRadiusRatio borderWidthRatio: bwRatio filledRadio: filledRadio [
+
+	| surface c |
+	surface := AthensCairoSurface extent: px @ px.
 	c := px / 2.0.
 	surface drawDuring: [ :canvas |
 		| stroke bw |
 		canvas surface clear.
-		bw := (px * (isAdwaita ifTrue: [ 0.095 ] ifFalse: [ 0.085 ])) max: 1.2.
+		bw := (px * bwRatio) max: 1.2.
 		kind = #checkbox
 			ifTrue: [
 				| inset box r |
 				inset := (px * 0.125) asFloat.
 				box := inset @ inset extent: (px - (inset * 2.0)) @ (px - (inset * 2.0)).
-				r := px * (isAdwaita ifTrue: [ 0.23 ] ifFalse: [ 0.1875 ]).
+				r := px * boxRadiusRatio.
 				isSelected
 					ifTrue: [
 						canvas setPaint: accent.
@@ -1585,9 +1650,8 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 			ifFalse: [
 				| rOuter ringBw rRing rDot |
 				rOuter := px * 0.375.
-				(isAdwaita and: [ isSelected ])
+				(filledRadio and: [ isSelected ])
 					ifTrue: [
-						"GTK4 / Libadwaita filled accent circle with white inner dot"
 						canvas setPaint: accent.
 						canvas drawShape: (surface createPath: [ :b |
 								 b
@@ -1653,8 +1717,7 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSelected size: px isDark: isDark style: style [
 	"Pure-Form SDF fallback for checkboxes and radio buttons (straight ARGB32 for Rule 24 ImageFillStyle)"
 
-	| form accent bg border checkFg c bw isAdwaita isM3 |
-	form := Form extent: px @ px depth: 32.
+	| accent bg border checkFg isAdwaita isM3 |
 	isAdwaita := style = #adwaita.
 	isM3 := style = #material3.
 	accent := isAdwaita
@@ -1681,8 +1744,27 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
+	^ self
+		  renderChoiceControlFallbackKind: kind
+		  selected: isSelected
+		  size: px
+		  accent: accent
+		  background: bg
+		  border: border
+		  checkForeground: checkFg
+		  boxRadiusRatio: (isAdwaita ifTrue: [ 0.23 ] ifFalse: [ 0.1875 ])
+		  borderWidthRatio: (isAdwaita ifTrue: [ 0.095 ] ifFalse: [ 0.085 ])
+		  filledRadio: isAdwaita
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSelected size: px accent: accent background: bg border: border checkForeground: checkFg boxRadiusRatio: boxRadiusRatio borderWidthRatio: bwRatio filledRadio: filledRadio [
+	"Pure-Form SDF fallback for checkboxes and radio buttons with explicit palette tokens"
+
+	| form c bw |
+	form := Form extent: px @ px depth: 32.
 	c := px / 2.0.
-	bw := (px * (isAdwaita ifTrue: [ 0.095 ] ifFalse: [ 0.085 ])) max: 1.2.
+	bw := (px * bwRatio) max: 1.2.
 	0 to: px - 1 do: [ :y |
 		0 to: px - 1 do: [ :x |
 			| pxC pyC outA outR outG outB |
@@ -1693,7 +1775,7 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 				ifTrue: [
 					| half r qx qy dist outerCov |
 					half := px * 0.375.
-					r := px * (isAdwaita ifTrue: [ 0.23 ] ifFalse: [ 0.1875 ]).
+					r := px * boxRadiusRatio.
 					qx := (pxC - c) abs - (half - r).
 					qy := (pyC - c) abs - (half - r).
 					dist := ((qx max: 0.0) squared + (qy max: 0.0) squared) sqrt
@@ -1738,7 +1820,7 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 					dist := ((pxC - c) squared + (pyC - c) squared) sqrt - rOuter.
 					outerCov := ((0.5 - dist) min: 1.0) max: 0.0.
 					outerCov > 0.0 ifTrue: [
-						(isAdwaita and: [ isSelected ])
+						(filledRadio and: [ isSelected ])
 							ifTrue: [
 								dotCov := ((0.5 - (((pxC - c) squared + (pyC - c) squared) sqrt - (px * 0.16))) min: 1.0) max: 0.0.
 								outA := outerCov.
@@ -1766,6 +1848,37 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 						+ (((outG * 255.0) rounded min: 255) bitShift: 8)
 						+ ((outB * 255.0) rounded min: 255) ] ] ].
 	^ form
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderChoiceControlKind: kind selected: isSelected size: px accent: accent background: bg border: border checkForeground: checkFg boxRadiusRatio: boxRadiusRatio borderWidthRatio: bwRatio filledRadio: filledRadio [
+
+	self isCairoAvailable ifTrue: [
+		[
+		^ self
+			  renderChoiceControlCairoKind: kind
+			  selected: isSelected
+			  size: px
+			  accent: accent
+			  background: bg
+			  border: border
+			  checkForeground: checkFg
+			  boxRadiusRatio: boxRadiusRatio
+			  borderWidthRatio: bwRatio
+			  filledRadio: filledRadio ]
+			on: Error
+			do: [ :e | "fall through to pure-Form fallback" ] ].
+	^ self
+		  renderChoiceControlFallbackKind: kind
+		  selected: isSelected
+		  size: px
+		  accent: accent
+		  background: bg
+		  border: border
+		  checkForeground: checkFg
+		  boxRadiusRatio: boxRadiusRatio
+		  borderWidthRatio: bwRatio
+		  filledRadio: filledRadio
 ]
 
 { #category : 'private - choice controls' }
@@ -1910,10 +2023,22 @@ ModernCairoStamps class >> switchCheckmarkDistanceX: dx y: dy knobRadius: r [
 { #category : 'private - choice controls' }
 ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w height: h isDark: isDark style: style [
 
-	| surface pal pad trackRect trackR knobR cy kx bw |
-	surface := AthensCairoSurface extent: w @ h.
+	| pal |
 	pal := self switchPaletteSelected: isSelected isDark: isDark style: style.
-	bw := (h * (pal at: 6)) max: (style = #material3 ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
+	^ self
+		  renderSwitchControlCairoSelected: isSelected
+		  width: w
+		  height: h
+		  palette: pal
+		  drawCheckmark: (style = #material3 and: [ isSelected ])
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w height: h palette: pal drawCheckmark: drawCheck [
+
+	| surface pad trackRect trackR knobR cy kx bw |
+	surface := AthensCairoSurface extent: w @ h.
+	bw := (h * (pal at: 6)) max: (drawCheck ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
 	pad := (h * 0.0625) max: 1.0.
 	trackRect := pad @ pad extent: (w - (pad * 2.0)) @ (h - (pad * 2.0)).
 	trackR := trackRect height / 2.0.
@@ -1957,7 +2082,7 @@ ModernCairoStamps class >> renderSwitchControlCairoSelected: isSelected width: w
 					 startAngle: 0.0
 					 endAngle: Float twoPi;
 					 close ]).
-		(style = #material3 and: [ isSelected ]) ifTrue: [
+		drawCheck ifTrue: [
 			stroke := canvas setStrokePaint: (pal at: 4).
 			stroke
 				width: ((h * 0.095) max: 1.3);
@@ -1987,9 +2112,22 @@ ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width
 ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width: w height: h isDark: isDark style: style [
 	"Pure-Form SDF fallback for GTK4 (#adwaita) and Material 3 (#material3) toggle switches (straight ARGB32)"
 
-	| form pal pad halfW halfH cx cy trackR knobR kx shY bw chkHalf drawCheck |
-	form := Form extent: w @ h depth: 32.
+	| pal |
 	pal := self switchPaletteSelected: isSelected isDark: isDark style: style.
+	^ self
+		  renderSwitchControlFallbackSelected: isSelected
+		  width: w
+		  height: h
+		  palette: pal
+		  drawCheckmark: (style = #material3 and: [ isSelected ])
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width: w height: h palette: pal drawCheckmark: drawCheck [
+	"Pure-Form SDF fallback for pill toggle switches with explicit palette tuple"
+
+	| form pad halfW halfH cx cy trackR knobR kx shY bw chkHalf |
+	form := Form extent: w @ h depth: 32.
 	pad := (h * 0.0625) max: 1.0.
 	cx := w / 2.0.
 	cy := h / 2.0.
@@ -2001,9 +2139,8 @@ ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width
 		      ifTrue: [ cx + halfW - trackR ]
 		      ifFalse: [ cx - halfW + trackR ].
 	shY := cy + ((h * 0.04) max: 0.6).
-	bw := (h * (pal at: 6)) max: (style = #material3 ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
+	bw := (h * (pal at: 6)) max: (drawCheck ifTrue: [ 1.4 ] ifFalse: [ 0.85 ]).
 	chkHalf := ((h * 0.095) max: 1.3) / 2.0.
-	drawCheck := style = #material3 and: [ isSelected ].
 	0 to: h - 1 do: [ :y |
 		0 to: w - 1 do: [ :x |
 			| dist cov rgb |
@@ -2034,6 +2171,27 @@ ModernCairoStamps class >> renderSwitchControlFallbackSelected: isSelected width
 						+ (((rgb second * 255.0) rounded min: 255) bitShift: 8)
 						+ ((rgb third * 255.0) rounded min: 255) ] ] ].
 	^ form
+]
+
+{ #category : 'private - choice controls' }
+ModernCairoStamps class >> renderSwitchControlSelected: isSelected width: w height: h palette: pal drawCheckmark: drawCheck [
+
+	self isCairoAvailable ifTrue: [
+		[
+		^ self
+			  renderSwitchControlCairoSelected: isSelected
+			  width: w
+			  height: h
+			  palette: pal
+			  drawCheckmark: drawCheck ]
+			on: Error
+			do: [ :e | "fall through to pure-Form fallback" ] ].
+	^ self
+		  renderSwitchControlFallbackSelected: isSelected
+		  width: w
+		  height: h
+		  palette: pal
+		  drawCheckmark: drawCheck
 ]
 
 { #category : 'private - choice controls' }

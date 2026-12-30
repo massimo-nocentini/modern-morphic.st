@@ -118,12 +118,12 @@ ModernThemeChrome class >> controlButtonPressedFillStyleFor: aButton in: aTheme 
 ModernThemeChrome class >> dropListButtonLabelFor: aDropList in: aTheme [
 
 	| arrowColor arrowSize |
-	arrowColor := aTheme isDarkTheme
-		              ifTrue: [ Color fromHexString: '9AA5CE' ]
-		              ifFalse: [
-			              ((aTheme respondsTo: #materialIconsColor)
-				               ifTrue: [ aTheme materialIconsColor ]
-				               ifFalse: [ nil ]) ifNil: [ Color gray ] ].
+	arrowColor := ((aTheme respondsTo: #materialIconsColor)
+		               ifTrue: [ aTheme materialIconsColor ]
+		               ifFalse: [ nil ]) ifNil: [
+		              aTheme isDarkTheme
+			              ifTrue: [ Color fromHexString: '9AA5CE' ]
+			              ifFalse: [ Color gray ] ].
 	arrowSize := (aDropList buttonWidth - (5 * aTheme displayScaleFactor)) rounded max: 8.
 	^ AlphaImageMorph new
 		  formSet: (ScrollBarMorph

@@ -27,7 +27,8 @@ Class {
 		'iconFormKeyMap',
 		'refreshing',
 		'activatingTheme',
-		'lastLightThemeClass'
+		'lastLightThemeClass',
+		'lastDarkThemeClass'
 	],
 	#category : 'ModernMorphic-Core',
 	#package : 'ModernMorphic-Core'
@@ -186,6 +187,8 @@ ModernMorphic class >> activateThemeClass: aThemeClass [
 	self activateMaterialIconsIfWanted.
 	(aThemeClass includesBehavior: ModernLightTheme) ifTrue: [
 		lastLightThemeClass := aThemeClass ].
+	(aThemeClass includesBehavior: ModernDarkTheme) ifTrue: [
+		lastDarkThemeClass := aThemeClass ].
 	installed := true.
 	ModernIconScaleRegistry reset.
 	self refreshOpenWindowsThemeAlreadyAnnounced: true.
@@ -1057,21 +1060,28 @@ ModernMorphic class >> subscribeToThemeChanges [
 
 { #category : 'installing' }
 ModernMorphic class >> toggleTheme [
-	"Toggle between the active Light modern theme (ModernLightTheme, ModernAdwaitaLightTheme, ModernMaterial3LightTheme) and ModernDarkTheme with live open-window refresh"
+	"Toggle between the active Light modern theme and its paired Dark modern theme (e.g. Nord Light <-> Nord Dark, Catppuccin Latte <-> Catppuccin Mocha/Macchiato/Frappe, or active Light theme <-> ModernDarkTheme) with live open-window refresh"
 
 	<script>
 	(self isModernThemeClass: UITheme current class) ifTrue: [
+		| currentClass paired target |
+		currentClass := UITheme current class.
+		paired := (currentClass respondsTo: #pairedToggleThemeClass)
+			          ifTrue: [ currentClass pairedToggleThemeClass ]
+			          ifFalse: [ nil ].
 		UITheme current isDarkTheme
 			ifTrue: [
-				| target |
-				target := (lastLightThemeClass notNil and: [
-					           lastLightThemeClass includesBehavior: ModernLightTheme ])
-					          ifTrue: [ lastLightThemeClass ]
-					          ifFalse: [ ModernLightTheme ].
+				lastDarkThemeClass := currentClass.
+				target := paired ifNil: [
+					          (lastLightThemeClass notNil and: [
+						           lastLightThemeClass includesBehavior: ModernLightTheme ])
+						          ifTrue: [ lastLightThemeClass ]
+						          ifFalse: [ ModernLightTheme ] ].
 				^ self activateThemeClass: target ]
 			ifFalse: [
-				lastLightThemeClass := UITheme current class.
-				^ self installDark ] ].
+				lastLightThemeClass := currentClass.
+				target := paired ifNil: [ ModernDarkTheme ].
+				^ self activateThemeClass: target ] ].
 	^ self installLight
 ]
 
