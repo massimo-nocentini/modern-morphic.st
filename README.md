@@ -1,6 +1,6 @@
 # modern-morphic.st
 
-Hybrid Morphic & Spec2 UI modernization for Pharo 12 to 15: a modular core with Daylight (`ModernLightTheme`) and Dark (`ModernDarkTheme`) themes plus dedicated theme packages for **GTK4 / GNOME Libadwaita Light** (`ModernMorphic-GTK`), **Google Material 3 Light** (`ModernMorphic-Material3`), and **Red Hat Bluecurve GTK 3/4** (`ModernMorphic-Bluecurve`, inspired by [`neeeeow/Bluecurve`](https://github.com/neeeeow/Bluecurve)), theme-following Material Symbols Rounded (`MaterialSymbolsThemeIcons`) and full-colour Red Hat Bluecurve (`BluecurveThemeIcons`) UI icons from [`material-icons.st`](https://github.com/massimo-nocentini/material-icons.st), embedded Noto / Google Sans / Luxi typography (`fonts.st`), LRU-cached Athens-Cairo FFI vector stamps (with automatic pure-`Form` SDF fallback when Cairo FFI is unavailable), physical-pixel anti-aliased rounded window corners without outer shadow halos, and surgical SHA-256 source-guarded HiDPI / FastTable / tab / taskbar runtime overrides that leave zero core Pharo packages modified.
+Hybrid Morphic & Spec2 UI modernization for Pharo 12 to 15: a modular core with neutral Gray (`ModernLightTheme`) and Dark (`ModernDarkTheme`) themes plus dedicated theme packages for **GTK4 / GNOME Libadwaita Light** (`ModernMorphic-GTK`), **Google Material 3 Light** (`ModernMorphic-Material3`), and **Red Hat Bluecurve GTK 3/4** (`ModernMorphic-Bluecurve`, inspired by [`neeeeow/Bluecurve`](https://github.com/neeeeow/Bluecurve)), theme-following Material Symbols Rounded (`MaterialSymbolsThemeIcons`) and full-colour Red Hat Bluecurve (`BluecurveThemeIcons`) UI icons from [`material-icons.st`](https://github.com/massimo-nocentini/material-icons.st), embedded Noto / Google Sans / Luxi typography (`fonts.st`), LRU-cached Athens-Cairo FFI vector stamps (with automatic pure-`Form` SDF fallback when Cairo FFI is unavailable), physical-pixel anti-aliased rounded window corners without outer shadow halos, and surgical SHA-256 source-guarded HiDPI / FastTable / tab / taskbar runtime overrides that leave zero core Pharo packages modified.
 
 ## Loading
 
@@ -20,7 +20,7 @@ ModernMorphic installAdwaitaLight.    "GTK4 / GNOME Libadwaita Light (default in
 ModernMorphic installMaterial3Light.  "Google Material 3 Light (tonal surfaces, pill buttons, M3 switches)"
 ModernMorphic installBluecurve.       "Red Hat Bluecurve GTK 3/4 (8 color schemes, full-colour Bluecurve icons, Luxi Sans, Noto Sans Mono for code)"
 ModernMorphic installBluecurveScheme: #strawberry. "Bluecurve dynamic scheme (#default, #berriesAndCream, #gnome, #grape, #lime, #slate, #strawberry, #tangerine)"
-ModernMorphic installLight.           "Modern Light (GitHub Daylight)"
+ModernMorphic installLight.           "Modern Light (Default Gray UI + monochrome Color gray Material Symbols)"
 ModernMorphic installDark.            "Modern Dark (Tokyo Night)"
 ModernMorphic toggleTheme.            "Toggle active Light theme <-> Modern Dark with live refresh"
 ModernMorphic uninstall.              "Restore original theme, fonts, icons, and stock methods"
@@ -32,7 +32,7 @@ Individual groups can also be loaded standalone (`load: 'Core'`, `load: #( 'GTK'
 
 - **`ModernMorphic-Core`** (group `Core`):
   - Theme-agnostic `ModernMorphic` facade (`availableThemeClasses`, `availableThemeModes`, `currentMode`, `installLight`, `installDark`, `toggleTheme`, `uninstall`, `verify`, Pharo `<systemsettings>` integration, and live open-window refresh across `SystemWindow`, `RubScrolledTextMorph`, `FTTableMorph`, `TabGroupMorph`, `TabSelectorMorph`, `MenubarMorph`, and `TaskbarMorph`).
-  - `ModernLightTheme < PharoLightTheme` + `ModernLightColorConfigurator` (GitHub Daylight `#FFFFFF` / `#F6F8FA` / `#EEF1F5`, `#0969DA` accent, `#modernLightStyleTable`) and `ModernDarkTheme < PharoDarkTheme` + `ModernDarkColorConfigurator` (Tokyo Night `#1A1B26` / `#16161E` / `#24283B`, `#7AA2F7` accent, `#modernDarkStyleTable`).
+  - `ModernLightTheme < PharoLightTheme` + `ModernLightColorConfigurator` (neutral Gray `#FFFFFF` / `#F5F5F5` / `#EBEBEB` surfaces, Pharo default `#F0F0F0` World background, `#D0D0D0` hairline borders, `Color gray` `#808080` accents/controls, full monochrome `Color gray` `MaterialSymbolsThemeIcons`, `#modernLightStyleTable`) and `ModernDarkTheme < PharoDarkTheme` + `ModernDarkColorConfigurator` (Tokyo Night `#1A1B26` / `#16161E` / `#24283B`, `#7AA2F7` accent, `#modernDarkStyleTable`).
   - Shared vector chrome & rendering: `ModernCairoStamps` (bounded LRU cache of Athens-Cairo FFI rounded boxes, corner masks, window controls, choice controls, and pill switches for `#default`, `#adwaita`, and `#material3`, with pure-`Form` SDF fallbacks), `ModernCornerRounder`, `ModernHeaderBarFillStyle`, `ModernTabPanelBorderStyle`, `ModernRoundedFillStyle`, `ModernFocusIndicatorMorph`, `ModernIconScaleRegistry`, and `ModernThemeChrome`.
   - Theme-following Material Symbols Rounded UI icons (`MaterialSymbolsThemeIcons` from `material-icons.st`) and embedded Noto typography (`Noto` / `NotoSansFonts` from `fonts.st`).
 - **`ModernMorphic-GTK`** & **`ModernMorphic-GTK-Tests`** (groups `GTK`, `GTKTests`):

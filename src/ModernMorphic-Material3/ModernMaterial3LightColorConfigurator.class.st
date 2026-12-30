@@ -21,6 +21,30 @@ ModernMaterial3LightColorConfigurator >> accentColor [
 ]
 
 { #category : 'colors' }
+ModernMaterial3LightColorConfigurator >> badgeColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernMaterial3LightColorConfigurator >> caretColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernMaterial3LightColorConfigurator >> menuSelectionColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernMaterial3LightColorConfigurator >> urlColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
 ModernMaterial3LightColorConfigurator >> baseColor [
 	"Material 3 Surface Container Low"
 

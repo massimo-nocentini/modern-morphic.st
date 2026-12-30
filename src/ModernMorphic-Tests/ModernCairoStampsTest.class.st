@@ -372,3 +372,32 @@ ModernCairoStampsTest >> testMaterial3SwitchRadioAndWindowControlsInCairoAndFall
 			self assert: ((leftPx bitShift: -16) bitAnd: 16rFF) < 160.
 			self assert: ((rightPx bitShift: -16) bitAnd: 16rFF) > 200 ] ]
 ]
+
+{ #category : 'tests' }
+ModernCairoStampsTest >> testDefaultLightChoiceAndWindowControlsAreNeutralGrayInCairoAndFallback [
+
+	| assertNeutralGray winFs checkOn checkOff radioOn radioOff |
+	assertNeutralGray := [ :form |
+		                     | nonTransparent |
+		                     form unhibernate.
+		                     nonTransparent := form bits select: [ :w | (w bitShift: -24) > 0 ].
+		                     self assert: nonTransparent isNotEmpty.
+		                     nonTransparent do: [ :w |
+			                     | r g b |
+			                     r := (w bitShift: -16) bitAnd: 16rFF.
+			                     g := (w bitShift: -8) bitAnd: 16rFF.
+			                     b := w bitAnd: 16rFF.
+			                     self assert: (r - g) abs <= 1.
+			                     self assert: (g - b) abs <= 1 ] ].
+	#( false true ) do: [ :forceFb |
+		ModernCairoStamps forceFallbackDuring: [
+			forceFb ifFalse: [ ModernCairoStamps instVarNamed: #forceFallback put: false ].
+			ModernCairoStamps flushCache.
+			winFs := ModernCairoStamps windowControlFormSetKind: #close state: #normal isDark: false.
+			checkOn := ModernCairoStamps choiceControlFormSetKind: #checkbox selected: true isDark: false.
+			checkOff := ModernCairoStamps choiceControlFormSetKind: #checkbox selected: false isDark: false.
+			radioOn := ModernCairoStamps choiceControlFormSetKind: #radio selected: true isDark: false.
+			radioOff := ModernCairoStamps choiceControlFormSetKind: #radio selected: false isDark: false.
+			{ winFs. checkOn. checkOff. radioOn. radioOff } do: [ :fs |
+				fs forms do: [ :f | assertNeutralGray value: f ] ] ] ]
+]

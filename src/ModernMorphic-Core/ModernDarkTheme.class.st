@@ -64,6 +64,12 @@ ModernDarkTheme >> materialIconsColor [
 ]
 
 { #category : 'accessing' }
+ModernDarkTheme >> materialIconsMonochrome [
+
+	^ false
+]
+
+{ #category : 'accessing' }
 ModernDarkTheme >> modeSymbol [
 
 	^ self class modeSymbol
@@ -151,6 +157,12 @@ ModernDarkTheme >> buttonSelectedBorderStyleFor: aButton [
 ModernDarkTheme >> buttonSelectedFillStyleFor: aButton [
 
 	^ ModernThemeChrome buttonSelectedFillStyleFor: aButton in: self
+]
+
+{ #category : 'accessing' }
+ModernDarkTheme >> calypsoFrozenItemColor [
+
+	^ self colorConfigurator calypsoFrozenItemColor
 ]
 
 { #category : 'forms' }

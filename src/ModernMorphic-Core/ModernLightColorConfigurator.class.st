@@ -1,11 +1,11 @@
 "
-I configure the crisp Daylight semantic palette of `ModernLightTheme`:
+I configure the neutral Gray semantic palette of `ModernLightTheme`, harmonized with monochrome `Color gray` (`#808080`) `MaterialSymbolsThemeIcons`:
 
-- Surfaces: `#FFFFFF` (content/editor/list), `#F6F8FA` (window chrome/toolbar/menus), `#EEF1F5` (controls/inactive headers), `#E2E7EE` (hover/active subtle), `#EAEEF2` (desktop backdrop);
-- Hairline border: `#D0D7DE`;
-- Text hierarchy: `#1F2328` (primary, >14.8:1 AAA contrast), `#656D76` (muted/disabled/line numbers, >=4.7:1 AA contrast);
-- Accent & selection: `#0969DA` (focused accent, active tab underline, caret, links, menu highlight with `#FFFFFF` text), `#DDF4FF` (soft row & text selection fill under `#1F2328` text, 13.6:1 AAA contrast), `#E8EEF5` (unfocused selection);
-- Semantic tokens: GitHub-Light harmonized diff, success (`#1A7F37` / `#DAFBE1`), warning (`#9A6700` / `#FFF8C5`), and danger (`#CF222E` / `#FFEBE9`).
+- Surfaces: `#FFFFFF` (content/editor/list), `#F5F5F5` (window chrome/toolbar/menus), `#EBEBEB` (controls/buttons/inactive headers), `#E0E0E0` (hover), `#D6D6D6` (active subtle), `#F0F0F0` (Pharo's default World desktop backdrop);
+- Hairline border: `#D0D0D0`;
+- Text hierarchy: `#1F1F1F` (primary, >16.4:1 AAA contrast), `#666666` (muted/disabled/line numbers, >=5.7:1 AA contrast);
+- Default Gray accent & selection: `Color gray` (`#808080` — focused accent, active tab underline, selected button/taskbar border, pressed scrollbar pill, matching `MaterialSymbolsThemeIcons`), `#E0E0E0` (focused row & text selection fill under `#1F1F1F` text, >12.4:1 AAA contrast), `#EBEBEB` (unfocused selection, >13.8:1 AAA contrast), `#666666` (menu & badge highlight with `#FFFFFF` text, >=5.7:1 AA contrast);
+- Semantic tokens: harmonized diff, success (`#1A7F37` / `#DAFBE1`), warning (`#9A6700` / `#FFF8C5`), and danger (`#CF222E` / `#FFEBE9`).
 "
 Class {
 	#name : 'ModernLightColorConfigurator',
@@ -17,7 +17,7 @@ Class {
 { #category : 'colors' }
 ModernLightColorConfigurator >> accentColor [
 
-	^ Color fromHexString: '0969DA'
+	^ Color gray
 ]
 
 { #category : 'colors' }
@@ -29,7 +29,7 @@ ModernLightColorConfigurator >> backgroundColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> badgeColor [
 
-	^ self accentColor
+	^ Color fromHexString: '666666'
 ]
 
 { #category : 'colors' }
@@ -59,13 +59,13 @@ ModernLightColorConfigurator >> baseBorderColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> baseColor [
 
-	^ Color fromHexString: 'F6F8FA'
+	^ Color fromHexString: 'F5F5F5'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> basePassiveBackgroundColor [
 
-	^ Color fromHexString: 'EEF1F5'
+	^ Color fromHexString: 'EBEBEB'
 ]
 
 { #category : 'colors' }
@@ -77,13 +77,13 @@ ModernLightColorConfigurator >> baseSelectionColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> borderColor [
 
-	^ Color fromHexString: 'D0D7DE'
+	^ Color fromHexString: 'D0D0D0'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> buttonColor [
 
-	^ Color fromHexString: 'F6F8FA'
+	^ Color fromHexString: 'EBEBEB'
 ]
 
 { #category : 'colors' }
@@ -95,7 +95,7 @@ ModernLightColorConfigurator >> calypsoFrozenItemColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> caretColor [
 
-	^ self accentColor
+	^ Color fromHexString: '4D4D4D'
 ]
 
 { #category : 'colors' }
@@ -120,13 +120,14 @@ ModernLightColorConfigurator >> dangerTextColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> darkBaseColor [
 
-	^ Color fromHexString: 'E2E7EE'
+	^ Color fromHexString: 'D6D6D6'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> desktopColor [
+	"Preserve Pharo's default light World background (#F0F0F0)"
 
-	^ Color fromHexString: 'EAEEF2'
+	^ LightThemeColorConfigurator new desktopColor
 ]
 
 { #category : 'colors' }
@@ -228,19 +229,19 @@ ModernLightColorConfigurator >> lessConspicuousColorFrom: aColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> lightBackgroundColor [
 
-	^ Color fromHexString: 'F6F8FA'
+	^ Color fromHexString: 'F5F5F5'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> lightBaseColor [
 
-	^ Color fromHexString: 'EEF1F5'
+	^ Color fromHexString: 'EBEBEB'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> lightSelectionColor [
 
-	^ Color fromHexString: 'DDF4FF'
+	^ Color fromHexString: 'E0E0E0'
 ]
 
 { #category : 'colors' }
@@ -288,7 +289,7 @@ ModernLightColorConfigurator >> menuItemDisabledTextColorFor: aMenuItem [
 { #category : 'colors' }
 ModernLightColorConfigurator >> menuSelectionColor [
 
-	^ self accentColor
+	^ Color fromHexString: '666666'
 ]
 
 { #category : 'colors' }
@@ -300,13 +301,13 @@ ModernLightColorConfigurator >> menuTitleColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> mouseOverColor [
 
-	^ Color fromHexString: 'E2E7EE'
+	^ Color fromHexString: 'E0E0E0'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> mutedTextColor [
 
-	^ Color fromHexString: '656D76'
+	^ Color fromHexString: '666666'
 ]
 
 { #category : 'colors' }
@@ -324,25 +325,25 @@ ModernLightColorConfigurator >> popoverButtonColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> scrollbarColor [
 
-	^ Color fromHexString: 'AFB8C1'
+	^ Color fromHexString: 'B0B0B0'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> scrollbarImageColorFor: aScrollbar [
 
-	^ Color fromHexString: '8C959F'
+	^ Color gray
 ]
 
 { #category : 'fill-styles' }
 ModernLightColorConfigurator >> scrollbarNormalFillStyleFor: aScrollbar [
 
-	^ SolidFillStyle color: (Color fromHexString: 'F6F8FA')
+	^ SolidFillStyle color: (Color fromHexString: 'F5F5F5')
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> secondarySelectionColor [
 
-	^ Color fromHexString: 'E8EEF5'
+	^ Color fromHexString: 'EBEBEB'
 ]
 
 { #category : 'colors' }
@@ -361,13 +362,13 @@ ModernLightColorConfigurator >> selectedTabBorderColor [
 ModernLightColorConfigurator >> selectionBarColor [
 	"Translucent current-line highlight (RubCurrentLineBarDecorator draws on top of RubCursor, so an opaque color would hide the blinking caret)"
 
-	^ (Color fromHexString: '0969DA') alpha: 0.08
+	^ Color gray alpha: 0.12
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> selectionColor [
 
-	^ Color fromHexString: 'DDF4FF'
+	^ Color fromHexString: 'E0E0E0'
 ]
 
 { #category : 'colors' }
@@ -422,7 +423,7 @@ ModernLightColorConfigurator >> taskbarItemLabelColorForExpanded: aButton [
 { #category : 'colors' }
 ModernLightColorConfigurator >> textColor [
 
-	^ Color fromHexString: '1F2328'
+	^ Color fromHexString: '1F1F1F'
 ]
 
 { #category : 'colors' }
@@ -452,13 +453,13 @@ ModernLightColorConfigurator >> unfocusedSelectionColor [
 { #category : 'colors' }
 ModernLightColorConfigurator >> urlColor [
 
-	^ self accentColor
+	^ Color fromHexString: '595959'
 ]
 
 { #category : 'colors' }
 ModernLightColorConfigurator >> veryLightSelectionColor [
 
-	^ Color fromHexString: 'EFF8FF'
+	^ Color fromHexString: 'F2F2F2'
 ]
 
 { #category : 'colors' }
@@ -482,7 +483,7 @@ ModernLightColorConfigurator >> windowActiveLabelFillStyleFor: aWindow [
 { #category : 'colors' }
 ModernLightColorConfigurator >> windowColor [
 
-	^ Color fromHexString: 'F6F8FA'
+	^ Color fromHexString: 'F5F5F5'
 ]
 
 { #category : 'colors' }

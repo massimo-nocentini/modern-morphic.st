@@ -1,10 +1,10 @@
 "
-I am the crisp Daylight `UITheme` of `ModernMorphic` (the default UI theme of Pharo Batteries):
+I am the neutral Gray `UITheme` of `ModernMorphic` (the default UI theme installed by `ModernMorphic install` / `ModernMorphic installLight`):
 
-- Semantic Daylight palette (`ModernLightColorConfigurator`) and harmonized `#modernLightStyleTable` Shout syntax highlighting;
+- Semantic neutral Gray palette (`ModernLightColorConfigurator`, Pharo default `#F0F0F0` World background, `Color gray` `#808080` accents and controls), full monochrome `Color gray` Material Symbols Rounded icons (`MaterialSymbolsThemeIcons`), and harmonized `#modernLightStyleTable` Shout syntax highlighting;
 - Quiet 8 px pill scrollbars without arrow boxes, thumb shadows, or 3D inset bevels;
-- `ModernTabPanelBorderStyle` (1 px top hairline + 2 px `#0969DA` active-tab underline, flush `#FFFFFF` content surface with zero 4 px slate frame);
-- Anti-aliased rounded buttons, physical-pixel anti-aliased rounded window corners (8 px radius, 1 px `#D0D7DE` hairline border with zero outer drop-shadow halo), and multi-scale vector window controls (`1x`, `1.5x`, `2x`).
+- `ModernTabPanelBorderStyle` (1 px top hairline + 2 px `Color gray` active-tab underline, flush `#FFFFFF` content surface with zero 4 px slate frame);
+- Anti-aliased rounded buttons, physical-pixel anti-aliased rounded window corners (8 px radius, 1 px `#D0D0D0` hairline border with zero outer drop-shadow halo), and multi-scale `Color gray` vector window and choice controls (`1x`, `1.5x`, `2x`).
 "
 Class {
 	#name : 'ModernLightTheme',
@@ -60,6 +60,12 @@ ModernLightTheme >> activeTabIndicatorInset [
 ModernLightTheme >> materialIconsColor [
 
 	^ Color gray
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> materialIconsMonochrome [
+
+	^ true
 ]
 
 { #category : 'accessing' }
@@ -150,6 +156,12 @@ ModernLightTheme >> buttonSelectedBorderStyleFor: aButton [
 ModernLightTheme >> buttonSelectedFillStyleFor: aButton [
 
 	^ ModernThemeChrome buttonSelectedFillStyleFor: aButton in: self
+]
+
+{ #category : 'accessing' }
+ModernLightTheme >> calypsoFrozenItemColor [
+
+	^ self colorConfigurator calypsoFrozenItemColor
 ]
 
 { #category : 'forms' }
@@ -322,6 +334,12 @@ ModernLightTheme >> newTaskbarButtonIn: aTaskbar for: aWindow [
 		  configureTaskbarButton: (super newTaskbarButtonIn: aTaskbar for: aWindow)
 		  in: aTaskbar
 		  for: self
+]
+
+{ #category : 'fill-styles' }
+ModernLightTheme >> progressBarProgressFillColor [
+
+	^ self baseSelectionColor
 ]
 
 { #category : 'forms' }

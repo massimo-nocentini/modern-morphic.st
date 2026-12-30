@@ -258,6 +258,12 @@ ModernMaterial3LightTheme >> materialIconsColor [
 ]
 
 { #category : 'accessing' }
+ModernMaterial3LightTheme >> materialIconsMonochrome [
+
+	^ false
+]
+
+{ #category : 'accessing' }
 ModernMaterial3LightTheme >> preferredFontSetNames [
 	"Pair Material 3 with Google Sans / Google Sans Code when FontsST-GoogleSans is loaded, falling back to Noto Sans"
 

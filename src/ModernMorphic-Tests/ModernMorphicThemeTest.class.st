@@ -188,6 +188,7 @@ ModernMorphicThemeTest >> testDarkThemeHierarchyAndPaletteTokens [
 	self assert: theme borderColor asHexString asUppercase equals: '3B4261'.
 	self assert: theme textColor asHexString asUppercase equals: 'C0CAF5'.
 	self assert: cfg mutedTextColor asHexString asUppercase equals: '787C99'.
+	self assert: theme calypsoFrozenItemColor equals: cfg mutedTextColor.
 	self assert: theme baseSelectionColor asHexString asUppercase equals: '7AA2F7'.
 	self assert: theme selectionColor asHexString asUppercase equals: '364A82'.
 	self assert: theme secondarySelectionColor asHexString asUppercase equals: '283457'.
@@ -355,14 +356,22 @@ ModernMorphicThemeTest >> testLightThemeHierarchyAndPaletteTokens [
 	self assert: (cfg isKindOf: ModernLightColorConfigurator).
 	self deny: theme isDarkTheme.
 	self assert: theme backgroundColor asHexString asUppercase equals: 'FFFFFF'.
-	self assert: theme windowColor asHexString asUppercase equals: 'F6F8FA'.
-	self assert: theme lightBaseColor asHexString asUppercase equals: 'EEF1F5'.
-	self assert: theme darkBaseColor asHexString asUppercase equals: 'E2E7EE'.
-	self assert: theme borderColor asHexString asUppercase equals: 'D0D7DE'.
-	self assert: theme textColor asHexString asUppercase equals: '1F2328'.
-	self assert: cfg mutedTextColor asHexString asUppercase equals: '656D76'.
-	self assert: theme baseSelectionColor asHexString asUppercase equals: '0969DA'.
-	self assert: theme selectionColor asHexString asUppercase equals: 'DDF4FF'.
+	self assert: theme windowColor asHexString asUppercase equals: 'F5F5F5'.
+	self assert: theme buttonColor asHexString asUppercase equals: 'EBEBEB'.
+	self assert: theme lightBaseColor asHexString asUppercase equals: 'EBEBEB'.
+	self assert: theme darkBaseColor asHexString asUppercase equals: 'D6D6D6'.
+	self assert: theme borderColor asHexString asUppercase equals: 'D0D0D0'.
+	self assert: theme desktopColor equals: LightThemeColorConfigurator new desktopColor.
+	self assert: theme desktopColor asHexString asUppercase equals: 'F0F0F0'.
+	self assert: theme textColor asHexString asUppercase equals: '1F1F1F'.
+	self assert: cfg mutedTextColor asHexString asUppercase equals: '666666'.
+	self assert: theme calypsoFrozenItemColor equals: cfg mutedTextColor.
+	self assert: theme baseSelectionColor equals: Color gray.
+	self assert: theme baseSelectionColor asHexString asUppercase equals: '808080'.
+	self assert: theme selectionColor asHexString asUppercase equals: 'E0E0E0'.
+	self assert: theme secondarySelectionColor asHexString asUppercase equals: 'EBEBEB'.
+	self assert: theme materialIconsColor equals: Color gray.
+	self assert: theme materialIconsMonochrome.
 	self assert: cfg successTextColor asHexString asUppercase equals: '1A7F37'.
 	self assert: cfg warningTextColor asHexString asUppercase equals: '9A6700'.
 	self assert: cfg dangerTextColor asHexString asUppercase equals: 'CF222E'
@@ -392,7 +401,7 @@ ModernMorphicThemeTest >> testLiveOpenWindowThemeSwitchRefreshesWidgets [
 		addMorph: table frame: (0.5 @ 0 corner: 1 @ 0.5);
 		addMorph: tabGroup frame: (0 @ 0.5 corner: 1 @ 1).
 	[
-	self assert: editor textArea textColor asHexString asUppercase equals: '1F2328'.
+	self assert: editor textArea textColor asHexString asUppercase equals: '1F1F1F'.
 	self assert: editor color asHexString asUppercase equals: 'FFFFFF'.
 	"Switch live to Modern Dark while window and submorphs already exist"
 	ModernMorphic installDark.
@@ -405,9 +414,9 @@ ModernMorphicThemeTest >> testLiveOpenWindowThemeSwitchRefreshesWidgets [
 	"Toggle back to Modern Light"
 	ModernMorphic toggleTheme.
 	self assert: ModernMorphic isLight.
-	self assert: editor textArea textColor asHexString asUppercase equals: '1F2328'.
+	self assert: editor textArea textColor asHexString asUppercase equals: '1F1F1F'.
 	self assert: editor color asHexString asUppercase equals: 'FFFFFF'.
-	self assert: table selectionColor asHexString asUppercase equals: 'DDF4FF'.
+	self assert: table selectionColor asHexString asUppercase equals: 'E0E0E0'.
 	self assert: tabGroup contentMorph color asHexString asUppercase equals: 'FFFFFF' ]
 		ensure: [ window delete ]
 ]
@@ -466,7 +475,7 @@ ModernMorphicThemeTest >> testLiveThemeSwitchPreservesRichTextAndTreeSitterColor
 		self assert: (darkColors includes: '9ECE6A') ].
 
 	ModernMorphic installLight.
-	self assert: richEditor textArea textColor asHexString asUppercase equals: '1F2328'.
+	self assert: richEditor textArea textColor asHexString asUppercase equals: '1F1F1F'.
 	colors := self distinctTextColorsIn: richEditor textArea.
 	self assert: colors size >= 4.
 	self assert: (colors includes: kwColor).
@@ -515,36 +524,40 @@ ModernMorphicThemeTest >> testMaterialSymbolsIconsFollowThemeAndRefreshLive [
 		addMorph: plainIcon frame: (0.3 @ 0 corner: 0.6 @ 0.5);
 		addMorph: menuItem frame: (0.6 @ 0 corner: 1 @ 0.5).
 	[
-	"1. Installing Modern Light installs MaterialSymbolsThemeIcons in Color gray, keeps semantic status colors, and upgrades open widgets live"
+	"1. Installing Modern Light installs MaterialSymbolsThemeIcons in full monochrome Color gray (status icons included) and upgrades open widgets live"
 	ModernMorphic installLight.
 	self assert: packClass isInstalled.
 	self assert: packClass installed color equals: Color gray.
-	self deny: packClass installed monochrome.
+	self assert: packClass installed monochrome.
 	lightRgb := (Color gray pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
 	addLight := Smalltalk ui icons iconNamed: #add.
 	self assert: (rgbOf value: addLight) equals: (Set with: lightRgb).
 	statusGreen := Smalltalk ui icons iconNamed: #testGreen.
-	self deny: (rgbOf value: statusGreen) equals: (Set with: lightRgb).
+	self assert: (rgbOf value: statusGreen) equals: (Set with: lightRgb).
 	self assert: alphaIcon formSet forms size >= 3.
 	self assert: alphaIcon formSet forms first == addLight.
 	self assert: plainIcon formSet forms first == (Smalltalk ui icons iconNamed: #refresh).
 	self assert: menuItem iconFormSet forms first == (Smalltalk ui icons iconNamed: #smallSave).
 
-	"2. Switching to Modern Dark retints MaterialSymbolsThemeIcons to Dark textColor (#C0CAF5) and updates open widgets live"
+	"2. Switching to Modern Dark retints MaterialSymbolsThemeIcons to Dark textColor (#C0CAF5) with semantic status colors and updates open widgets live"
 	ModernMorphic installDark.
 	self assert: packClass isInstalled.
 	self assert: packClass installed followsTheme.
+	self deny: packClass installed monochrome.
 	darkRgb := (ModernDarkTheme new textColor pixelValueForDepth: 32) bitAnd: 16rFFFFFF.
 	addDark := Smalltalk ui icons iconNamed: #add.
 	self assert: (rgbOf value: addDark) equals: (Set with: darkRgb).
+	self deny: (rgbOf value: (Smalltalk ui icons iconNamed: #testGreen)) equals: (Set with: darkRgb).
 	self assert: alphaIcon formSet forms first == addDark.
 	self assert: plainIcon formSet forms first == (Smalltalk ui icons iconNamed: #refresh).
 	self assert: menuItem iconFormSet forms first == (Smalltalk ui icons iconNamed: #smallSave).
 
-	"2b. Switching back to Modern Light restores Color gray icons live"
+	"2b. Switching back to Modern Light restores monochrome Color gray icons live"
 	ModernMorphic installLight.
 	self assert: packClass installed color equals: Color gray.
+	self assert: packClass installed monochrome.
 	self assert: (rgbOf value: (Smalltalk ui icons iconNamed: #add)) equals: (Set with: lightRgb).
+	self assert: (rgbOf value: (Smalltalk ui icons iconNamed: #testGreen)) equals: (Set with: lightRgb).
 	self assert: alphaIcon formSet forms first == (Smalltalk ui icons iconNamed: #add).
 
 	"3. Toggling useMaterialIcons false -> true while installed preserves ModernMorphic ownership so uninstall still restores exact stockPack identity"
@@ -558,18 +571,18 @@ ModernMorphicThemeTest >> testMaterialSymbolsIconsFollowThemeAndRefreshLive [
 	self assert: Smalltalk ui icons == stockPack.
 	self assert: alphaIcon formSet forms first == (stockPack iconNamed: #add).
 
-	"4. Pre-installed custom MaterialSymbolsThemeIcons (e.g. Batteries gray monochrome) is preserved across ModernMorphic theme switches and uninstall"
-	packClass installColor: Color gray monochrome: true.
+	"4. Pre-installed custom MaterialSymbolsThemeIcons is preserved untouched across ModernMorphic theme switches and uninstall"
+	packClass installColor: (Color fromHexString: '555555') monochrome: false.
 	ModernMorphic installLight.
-	self assert: packClass installed color equals: Color gray.
-	self assert: packClass installed monochrome.
+	self assert: packClass installed color equals: (Color fromHexString: '555555').
+	self deny: packClass installed monochrome.
 	ModernMorphic installDark.
-	self assert: packClass installed color equals: Color gray.
-	self assert: packClass installed monochrome.
+	self assert: packClass installed color equals: (Color fromHexString: '555555').
+	self deny: packClass installed monochrome.
 	ModernMorphic uninstall.
 	self assert: packClass isInstalled.
-	self assert: packClass installed color equals: Color gray.
-	self assert: packClass installed monochrome ]
+	self assert: packClass installed color equals: (Color fromHexString: '555555').
+	self deny: packClass installed monochrome ]
 		ensure: [ window delete ]
 ]
 

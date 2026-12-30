@@ -236,6 +236,12 @@ ModernAdwaitaLightTheme >> materialIconsColor [
 ]
 
 { #category : 'accessing' }
+ModernAdwaitaLightTheme >> materialIconsMonochrome [
+
+	^ false
+]
+
+{ #category : 'accessing' }
 ModernAdwaitaLightTheme >> pillTabCornerRadius [
 
 	^ 6

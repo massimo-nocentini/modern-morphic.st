@@ -68,12 +68,13 @@ ModernMorphic class >> preferredIconPackClassForTheme: aTheme [
 { #category : 'private' }
 ModernMorphic class >> activateMaterialIconsIfWanted [
 
-	| packClass themeIconsClass activePack installedPack targetColor |
+	| packClass themeIconsClass activePack installedPack targetColor targetMonochrome |
 	self useMaterialIcons ifFalse: [ ^ self ].
 	packClass := self preferredIconPackClassForTheme: UITheme current.
 	packClass ifNil: [ ^ self ].
 	themeIconsClass := Smalltalk globals at: #ThemeIcons ifAbsent: [ nil ].
 	targetColor := self materialIconsColorForTheme: UITheme current.
+	targetMonochrome := self materialIconsMonochromeForTheme: UITheme current.
 	activePack := self activeManagedIconPack.
 	installedPack := packClass installed.
 	installedPack
@@ -90,7 +91,7 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 				activePack class unsubscribeFromThemeChanges ].
 			installedMaterialIcons := true.
 			self recordCurrentIconFormKeys.
-			packClass installColor: targetColor monochrome: false.
+			packClass installColor: targetColor monochrome: targetMonochrome.
 			self recordCurrentIconFormKeys ]
 		ifNotNil: [ :pack |
 			(installed == true) ifFalse: [
@@ -99,14 +100,14 @@ ModernMorphic class >> activateMaterialIconsIfWanted [
 				ifTrue: [
 					| needsRebuild |
 					needsRebuild := pack color ~= targetColor or: [
-						                pack monochrome or: [
+						                pack monochrome ~= targetMonochrome or: [
 							                targetColor isNil and: [
 								                pack followsTheme and: [
 									                pack effectiveColor ~= UITheme current textColor ] ] ] ].
 					needsRebuild
 						ifTrue: [
 							self recordCurrentIconFormKeys.
-							packClass installColor: targetColor monochrome: false.
+							packClass installColor: targetColor monochrome: targetMonochrome.
 							self recordCurrentIconFormKeys ]
 						ifFalse: [ packClass subscribeToThemeChanges ] ]
 				ifFalse: [
@@ -452,6 +453,15 @@ ModernMorphic class >> materialIconsColorForTheme: aTheme [
 ]
 
 { #category : 'private' }
+ModernMorphic class >> materialIconsMonochromeForTheme: aTheme [
+	"Delegate whether status icon keys are also rendered in the theme's icon color"
+
+	(aTheme respondsTo: #materialIconsMonochrome) ifTrue: [
+		^ aTheme materialIconsMonochrome ].
+	^ false
+]
+
+{ #category : 'private' }
 ModernMorphic class >> onThemeChanged: anAnnouncement [
 	"Keep overrides, MaterialSymbolsThemeIcons, preferred fonts, and open windows synchronized even when the user switches themes via Pharo's stock Settings / Theme Picker"
 
@@ -737,6 +747,12 @@ ModernMorphic class >> refreshOpenWindowsThemeAlreadyAnnounced: worldAlreadyNoti
 				on: Error
 				do: [ :e |  ] ] ].
 	self refreshTreeSitterStylersIfPresent.
+	(Smalltalk globals at: #MaterialProtocolSymbols ifAbsent: [ nil ]) ifNotNil: [ :protocolSymbols |
+		[
+		protocolSymbols flushCache.
+		protocolSymbols refreshBrowsers ]
+			on: Error
+			do: [ :e |  ] ].
 	world ifNotNil: [
 		taskbarClass ifNotNil: [
 			world submorphs do: [ :sub |
@@ -1003,7 +1019,7 @@ ModernMorphic class >> settingsOn: aBuilder [
 			self setDefault: true onSetting: iconsSetting.
 			iconsSetting
 				label: 'Use Material Symbols Rounded icons (MaterialSymbolsThemeIcons)';
-				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st (Color gray in Modern Light, #C0CAF5 in Modern Dark)'.
+				description: 'Activate MaterialSymbolsThemeIcons from material-icons.st (monochrome Color gray in Modern Light, #C0CAF5 in Modern Dark)'.
 			fontSetting := aBuilder setting: #useNotoFonts.
 			fontSetting target: self.
 			self setDefault: true onSetting: fontSetting.

@@ -23,6 +23,30 @@ ModernBluecurveColorConfigurator >> accentColor [
 ]
 
 { #category : 'colors' }
+ModernBluecurveColorConfigurator >> badgeColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernBluecurveColorConfigurator >> caretColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernBluecurveColorConfigurator >> menuSelectionColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernBluecurveColorConfigurator >> urlColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
 ModernBluecurveColorConfigurator >> balloonBackgroundColor [
 
 	^ self scheme tooltipBgColor

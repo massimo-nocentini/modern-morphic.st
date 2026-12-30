@@ -21,6 +21,30 @@ ModernAdwaitaLightColorConfigurator >> accentColor [
 ]
 
 { #category : 'colors' }
+ModernAdwaitaLightColorConfigurator >> badgeColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernAdwaitaLightColorConfigurator >> caretColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernAdwaitaLightColorConfigurator >> menuSelectionColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
+ModernAdwaitaLightColorConfigurator >> urlColor [
+
+	^ self accentColor
+]
+
+{ #category : 'colors' }
 ModernAdwaitaLightColorConfigurator >> baseColor [
 
 	^ Color fromHexString: 'F7F7F6'

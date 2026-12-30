@@ -366,6 +366,12 @@ ModernBluecurveTheme >> materialIconsColor [
 	^ Color fromHexString: '333333'
 ]
 
+{ #category : 'accessing' }
+ModernBluecurveTheme >> materialIconsMonochrome [
+
+	^ false
+]
+
 { #category : 'morph creation' }
 ModernBluecurveTheme >> newRowIn: aThemedMorph for: controls [
 	"Clip TaskbarItemMorph's inner icon+label row to the beveled button interior so long window titles never overflow onto the Bluecurve button bevel or outer border"

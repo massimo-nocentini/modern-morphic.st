@@ -120,7 +120,10 @@ ModernThemeChrome class >> dropListButtonLabelFor: aDropList in: aTheme [
 	| arrowColor arrowSize |
 	arrowColor := aTheme isDarkTheme
 		              ifTrue: [ Color fromHexString: '9AA5CE' ]
-		              ifFalse: [ Color fromHexString: '57606A' ].
+		              ifFalse: [
+			              ((aTheme respondsTo: #materialIconsColor)
+				               ifTrue: [ aTheme materialIconsColor ]
+				               ifFalse: [ nil ]) ifNil: [ Color gray ] ].
 	arrowSize := (aDropList buttonWidth - (5 * aTheme displayScaleFactor)) rounded max: 8.
 	^ AlphaImageMorph new
 		  formSet: (ScrollBarMorph
@@ -223,7 +226,7 @@ ModernThemeChrome class >> scrollbarMouseOverBarThumbFillStyleIn: aTheme [
 	| color |
 	color := aTheme isDarkTheme
 		         ifTrue: [ (Color fromHexString: '787C99') alpha: 0.85 ]
-		         ifFalse: [ (Color fromHexString: '656D76') alpha: 0.72 ].
+		         ifFalse: [ Color gray alpha: 0.78 ].
 	^ ModernRoundedFillStyle pillColor: color inset: 1
 ]
 
@@ -233,7 +236,7 @@ ModernThemeChrome class >> scrollbarMouseOverThumbFillStyleIn: aTheme [
 	| color |
 	color := aTheme isDarkTheme
 		         ifTrue: [ Color fromHexString: '7AA2F7' ]
-		         ifFalse: [ Color fromHexString: '57606A' ].
+		         ifFalse: [ Color fromHexString: '666666' ].
 	^ ModernRoundedFillStyle pillColor: color inset: 1
 ]
 
@@ -243,7 +246,7 @@ ModernThemeChrome class >> scrollbarNormalThumbFillStyleIn: aTheme [
 	| color |
 	color := aTheme isDarkTheme
 		         ifTrue: [ (Color fromHexString: '565F89') alpha: 0.72 ]
-		         ifFalse: [ (Color fromHexString: '8C959F') alpha: 0.55 ].
+		         ifFalse: [ Color gray alpha: 0.55 ].
 	^ ModernRoundedFillStyle pillColor: color inset: 1
 ]
 

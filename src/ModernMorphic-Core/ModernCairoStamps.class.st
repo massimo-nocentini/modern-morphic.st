@@ -1425,10 +1425,13 @@ ModernCairoStamps class >> windowControlBackgroundKind: kind state: state isDark
 		state = #passive ifTrue: [ ^ Color fromHexString: 'E3E8F2' ].
 		^ Color fromHexString: 'E3EAF6' ].
 	state = #over ifFalse: [ ^ Color transparent ].
-	kind = #close ifTrue: [ ^ Color fromHexString: 'CF222E' ].
+	kind = #close ifTrue: [
+		^ isDark
+			  ifTrue: [ Color fromHexString: 'CF222E' ]
+			  ifFalse: [ Color gray ] ].
 	^ isDark
 		  ifTrue: [ Color fromHexString: '2F3549' ]
-		  ifFalse: [ Color fromHexString: 'E2E7EE' ]
+		  ifFalse: [ Color fromHexString: 'E0E0E0' ]
 ]
 
 { #category : 'private - window controls' }
@@ -1457,14 +1460,14 @@ ModernCairoStamps class >> windowControlForegroundKind: kind state: state isDark
 	state = #over ifTrue: [
 		^ isDark
 			  ifTrue: [ Color fromHexString: 'E6EDF3' ]
-			  ifFalse: [ Color fromHexString: '1F2328' ] ].
+			  ifFalse: [ Color fromHexString: '1F1F1F' ] ].
 	state = #passive ifTrue: [
 		^ (isDark
 			   ifTrue: [ Color fromHexString: '787C99' ]
-			   ifFalse: [ Color fromHexString: '656D76' ]) alpha: 0.5 ].
+			   ifFalse: [ Color gray ]) alpha: 0.5 ].
 	^ isDark
 		  ifTrue: [ Color fromHexString: '9AA5CE' ]
-		  ifFalse: [ Color fromHexString: '57606A' ]
+		  ifFalse: [ Color gray ]
 ]
 
 { #category : 'stamps - window controls' }
@@ -1526,7 +1529,7 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 				          ifFalse: [
 					          isDark
 						          ifTrue: [ Color fromHexString: '7AA2F7' ]
-						          ifFalse: [ Color fromHexString: '0969DA' ] ] ].
+						          ifFalse: [ Color gray ] ] ].
 	bg := isDark
 		      ifTrue: [ Color fromHexString: '1A1B26' ]
 		      ifFalse: [ Color white ].
@@ -1538,7 +1541,7 @@ ModernCairoStamps class >> renderChoiceControlCairoKind: kind selected: isSelect
 				          ifFalse: [
 					          isDark
 						          ifTrue: [ Color fromHexString: '565F89' ]
-						          ifFalse: [ Color fromHexString: '8C959F' ] ] ].
+						          ifFalse: [ Color gray ] ] ].
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
@@ -1662,7 +1665,7 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 				          ifFalse: [
 					          isDark
 						          ifTrue: [ Color fromHexString: '7AA2F7' ]
-						          ifFalse: [ Color fromHexString: '0969DA' ] ] ].
+						          ifFalse: [ Color gray ] ] ].
 	bg := isDark
 		      ifTrue: [ Color fromHexString: '1A1B26' ]
 		      ifFalse: [ Color white ].
@@ -1674,7 +1677,7 @@ ModernCairoStamps class >> renderChoiceControlFallbackKind: kind selected: isSel
 				          ifFalse: [
 					          isDark
 						          ifTrue: [ Color fromHexString: '565F89' ]
-						          ifFalse: [ Color fromHexString: '8C959F' ] ] ].
+						          ifFalse: [ Color gray ] ] ].
 	checkFg := isDark
 		           ifTrue: [ Color fromHexString: '16161E' ]
 		           ifFalse: [ Color white ].
